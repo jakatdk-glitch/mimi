@@ -61,6 +61,8 @@ export interface SceneCtx {
   /** цвет глаз с прозрачностью */
   rgb: (alpha?: number) => string;
   data: SceneData;
+  /** режим «без вспышек»: никаких резких вспышек и мигания */
+  calm: boolean;
 }
 
 export interface Scene {
@@ -128,7 +130,7 @@ const WAVE1: Partial<Record<SceneName, Scene>> = {
     },
     screen(c, s) {
       const t = s.t;
-      const flash = hold(t, 0.33, 0.35, 0.4, 0.65);
+      const flash = s.calm ? 0 : hold(t, 0.33, 0.35, 0.4, 0.65);
       if (flash > 0) {
         c.fillStyle = `rgba(255,255,255,${0.85 * flash})`;
         c.fillRect(FACE.x, FACE.y, FACE.w, FACE.h);
@@ -223,6 +225,7 @@ const WAVE1: Partial<Record<SceneName, Scene>> = {
     screen(c, s) {
       const k = hold(s.t, 0, 0.05, 0.9, 1.3);
       if (k <= 0) return;
+      if (s.calm) return;
       // полосы развёртки
       c.fillStyle = `rgba(255,255,255,${0.06 * k})`;
       for (let y = FACE.y + 2; y < FACE.y + FACE.h; y += 4) c.fillRect(FACE.x, y, FACE.w, 1);

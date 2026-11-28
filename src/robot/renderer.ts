@@ -236,6 +236,8 @@ export class RobotRenderer {
   private nextTear = 0;
   /** режим раскадровки: без случайной дрожи */
   private snapshot = false;
+  /** «без вспышек»: свечение в узком диапазоне, без глитч-разрывов и мигания */
+  private calm = false;
 
   // «экран-театр»
   private scene: { name: SceneName; def: Scene; start: number; seed: number; cue: number; data: SceneData } | null = null;
@@ -375,7 +377,13 @@ export class RobotRenderer {
 
   private sceneCtx(): SceneCtx {
     const [r, g, b] = this.color.map((v) => v | 0);
-    return { t: this.sceneT, seed: this.scene?.seed ?? 0, rgb: (a = 1) => `rgba(${r},${g},${b},${a})`, data: this.scene?.data ?? {} };
+    return {
+      t: this.sceneT,
+      seed: this.scene?.seed ?? 0,
+      rgb: (a = 1) => `rgba(${r},${g},${b},${a})`,
+      data: this.scene?.data ?? {},
+      calm: this.calm,
+    };
   }
 
   private startExpr(expr: Expression | undefined, kind: ActiveExpr['kind'], intensity = 1, name?: string) {
@@ -386,6 +394,10 @@ export class RobotRenderer {
 
   setEyeColor(hex: string) {
     this.baseColor = hexToRgb(hex);
+  }
+
+  setCalm(on: boolean) {
+    this.calm = on;
   }
 
   setFollowEnabled(on: boolean) {
@@ -462,9 +474,20 @@ export class RobotRenderer {
     return null;
   }
 
+  /** сколько кадров в секунду нужно сейчас: в покое и во сне меньше, чтобы беречь процессор */
+  private targetFps() {
+    const busy = this.scene || this.danceAmt > 0 || this.active.some((a) => a.kind !== 'micro') || this.particles.length > 0;
+    if (busy || this.blink.start >= 0) return 60;
+    if (this.emotion === 'sleep') return 15;
+    if (this.emotion === 'idle' || this.emotion === 'sleepy') return 30;
+    return 60;
+  }
+
   private frame = (now: number) => {
     if (!this.running) return;
     this.raf = requestAnimationFrame(this.frame);
+    // пропускаем кадры, если сейчас достаточно меньшей частоты (с запасом на дрожание таймера)
+    if (now - this.last < 1000 / this.targetFps() - 4) return;
     const dt = Math.min(0.05, Math.max(0.001, (now - this.last) / 1000));
     this.last = now;
     this.t += dt;
@@ -621,6 +644,8 @@ export class RobotRenderer {
         fx.gazeAdd.y += ov.gazeAdd.y * fade;
       }
     }
+    // без вспышек: свечение меняется только в узких пределах
+    if (this.calm) fx.glow = Math.max(0.85, Math.min(1.15, fx.glow));
     this.fx = fx;
     return out;
   }
@@ -1001,7 +1026,7 @@ export class RobotRenderer {
     const c = this.ctx;
     const sc = this.scene;
     const hide = sc?.def.hideEyes?.(this.sceneT) ?? 0;
-    const glitch = sc?.def.glitch?.(this.sceneT, sc.seed) ?? 0;
+    const glitch = this.calm ? 0 : (sc?.def.glitch?.(this.sceneT, sc.seed) ?? 0);
     if (hide >= 0.99) return;
     c.save();
     c.setTransform(1, 0, 0, 1, 0, 0);

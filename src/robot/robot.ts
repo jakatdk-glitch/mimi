@@ -97,6 +97,7 @@ export function createRobot(
     settings = s;
     renderer.setEyeColor(s.eyeColor);
     renderer.setFollowEnabled(s.followCursor);
+    renderer.setCalm(s.noFlashes);
     sound.volume = s.volume;
     sound.muted = s.muted || s.dnd;
     brain.sleepAfterMs = s.sleepAfterMin * 60_000;
@@ -165,6 +166,22 @@ export function createRobot(
       // трей: прощание перед выходом или скрытием, приветствие при показе
       const offFarewell = await listen('farewell', () => brain.react('goodbye'));
       const offHello = await listen('hello', () => brain.react('greeting'));
+      // игра или видео на весь экран: прячемся и ничего не считаем, чтобы не мешать и не тратить ресурсы
+      let hiddenByFullscreen = false;
+      const offFullscreen = await listen<boolean>('fullscreen', async ({ payload: full }) => {
+        const win = tracker!.win;
+        if (full && settings.hideInFullscreen && (await win.isVisible())) {
+          hiddenByFullscreen = true;
+          renderer.stop();
+          audio?.setEnabled(false);
+          await win.hide();
+        } else if (!full && hiddenByFullscreen) {
+          hiddenByFullscreen = false;
+          await win.show();
+          renderer.start();
+          audio?.setEnabled(settings.musicEnabled && !settings.dnd);
+        }
+      });
       // датчики компьютера: перегрев и батарейка
       let hot = 0;
       let lastBatteryWarn = 101;
@@ -187,7 +204,7 @@ export function createRobot(
         }
         wasCharging = payload.charging;
       });
-      cleanups.push(offTray, offDebug, offMetronome, offIntensity, offReaction, offScene, offFarewell, offHello, offStats);
+      cleanups.push(offTray, offDebug, offMetronome, offIntensity, offReaction, offScene, offFarewell, offHello, offStats, offFullscreen);
     }
     if (disposed) return;
 

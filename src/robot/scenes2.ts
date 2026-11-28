@@ -175,7 +175,7 @@ export const WAVE2: Partial<Record<SceneName, Scene>> = {
       }
       // змейка (при столкновении мигает)
       const crashed = t > end;
-      if (crashed && Math.floor(t * 10) % 2) return;
+      if (crashed && !s.calm && Math.floor(t * 10) % 2) return;
       for (let k = 0; k < len; k++) {
         const idx = head - k;
         if (idx < 0) break;
@@ -447,7 +447,7 @@ export const WAVE2: Partial<Record<SceneName, Scene>> = {
     },
     screen(c, s) {
       const k = hold(s.t, 0, 0.4, 3.4, 4);
-      c.fillStyle = `rgba(255,70,30,${(0.12 + 0.08 * Math.sin(s.t * 6)) * k})`;
+      c.fillStyle = `rgba(255,70,30,${(0.12 + (s.calm ? 0 : 0.08 * Math.sin(s.t * 6))) * k})`;
       c.fillRect(FACE.x, FACE.y, FACE.w, FACE.h);
     },
     head(c, s) {
@@ -490,7 +490,7 @@ export const WAVE2: Partial<Record<SceneName, Scene>> = {
       c.fillStyle = s.rgb(a);
       c.fillRect(CX + 32, CY - 7, 6, 14);
       // мигающий красный остаток
-      if (Math.floor(s.t * 3) % 2 === 0) {
+      if (s.calm || Math.floor(s.t * 3) % 2 === 0) {
         c.fillStyle = `rgba(255,70,60,${a})`;
         c.shadowColor = 'rgba(255,70,60,0.9)';
         c.fillRect(CX - 29, CY - 11, 12, 22);

@@ -113,6 +113,7 @@ pub fn run() {
             app.manage(AudioEnabled(enabled.clone()));
             audio::start(app.handle().clone(), enabled);
             system::start(app.handle().clone());
+            system::watch_fullscreen(app.handle().clone());
 
             // Alt+F4 по роботу прячет его в трей, а не закрывает приложение.
             if let Some(main) = app.get_webview_window("main") {

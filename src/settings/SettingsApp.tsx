@@ -143,6 +143,12 @@ export default function SettingsApp() {
         <Row label="Без звука">
           <input type="checkbox" checked={s.muted} onChange={(e) => set('muted', e.target.checked)} />
         </Row>
+        <Row label="Без вспышек" hint="для тех, кому неприятно мерцание">
+          <input type="checkbox" checked={s.noFlashes} onChange={(e) => set('noFlashes', e.target.checked)} />
+        </Row>
+        <Row label="Прятаться в играх и видео" hint="когда что-то открыто на весь экран">
+          <input type="checkbox" checked={s.hideInFullscreen} onChange={(e) => set('hideInFullscreen', e.target.checked)} />
+        </Row>
         <Row label="Не беспокоить" hint="спит и ни на что не реагирует">
           <input type="checkbox" checked={s.dnd} onChange={(e) => set('dnd', e.target.checked)} />
         </Row>

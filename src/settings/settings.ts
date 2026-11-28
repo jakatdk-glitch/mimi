@@ -20,6 +20,10 @@ export interface Settings {
   allowAnger: boolean;
   /** день рождения пользователя «ММ-ДД» или пусто */
   birthday: string;
+  /** режим «без вспышек» для чувствительных к мерцанию */
+  noFlashes: boolean;
+  /** прятаться, когда игра или видео на весь экран */
+  hideInFullscreen: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -36,6 +40,8 @@ export const DEFAULT_SETTINGS: Settings = {
   sleepAfterMin: 3,
   allowAnger: true,
   birthday: '',
+  noFlashes: false,
+  hideInFullscreen: true,
 };
 
 export const EYE_COLORS = ['#3ef0ff', '#5cffa8', '#ffd23e', '#ff7ad9', '#b48cff', '#ffffff'];

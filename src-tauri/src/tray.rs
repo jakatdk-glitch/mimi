@@ -1,0 +1,113 @@
+use serde::Serialize;
+use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+use tauri::{App, AppHandle, Emitter, Manager, Wry};
+use tauri_plugin_autostart::ManagerExt;
+
+/// Пункты меню трея с галочками: их состояние синхронизируется с настройками фронтенда.
+pub struct TrayItems {
+    mute: CheckMenuItem<Wry>,
+    dnd: CheckMenuItem<Wry>,
+    autostart: CheckMenuItem<Wry>,
+}
+
+#[derive(Clone, Serialize)]
+struct TrayEvent {
+    action: &'static str,
+    checked: bool,
+}
+
+pub fn setup(app: &App) -> tauri::Result<()> {
+    let autostart_on = app.autolaunch().is_enabled().unwrap_or(false);
+
+    let toggle = MenuItem::with_id(app, "toggle", "Показать / скрыть", true, None::<&str>)?;
+    let mute = CheckMenuItem::with_id(app, "mute", "Без звука", true, false, None::<&str>)?;
+    let dnd = CheckMenuItem::with_id(app, "dnd", "Не беспокоить", true, false, None::<&str>)?;
+    let autostart =
+        CheckMenuItem::with_id(app, "autostart", "Запускать с Windows", true, autostart_on, None::<&str>)?;
+    let settings = MenuItem::with_id(app, "settings", "Настройки…", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", "Выход", true, None::<&str>)?;
+
+    let menu = Menu::with_items(
+        app,
+        &[
+            &toggle,
+            &PredefinedMenuItem::separator(app)?,
+            &mute,
+            &dnd,
+            &autostart,
+            &PredefinedMenuItem::separator(app)?,
+            &settings,
+            &quit,
+        ],
+    )?;
+
+    app.manage(TrayItems {
+        mute: mute.clone(),
+        dnd: dnd.clone(),
+        autostart: autostart.clone(),
+    });
+
+    let mut builder = TrayIconBuilder::with_id("main")
+        .tooltip("Mimi")
+        .menu(&menu)
+        .show_menu_on_left_click(false)
+        .on_menu_event(move |app, event| match event.id.as_ref() {
+            "toggle" => crate::toggle_main_window(app),
+            "mute" => emit_check(app, "mute", &mute),
+            "dnd" => emit_check(app, "dnd", &dnd),
+            "autostart" => {
+                let on = autostart.is_checked().unwrap_or(false);
+                let result = if on {
+                    app.autolaunch().enable()
+                } else {
+                    app.autolaunch().disable()
+                };
+                if result.is_err() {
+                    let _ = autostart.set_checked(!on);
+                }
+            }
+            "settings" => {
+                let _ = crate::open_settings_window(app);
+            }
+            "quit" => crate::quit_with_farewell(app),
+            _ => {}
+        })
+        .on_tray_icon_event(|tray, event| {
+            if let TrayIconEvent::Click {
+                button: MouseButton::Left,
+                button_state: MouseButtonState::Up,
+                ..
+            } = event
+            {
+                crate::toggle_main_window(tray.app_handle());
+            }
+        });
+    if let Some(icon) = app.default_window_icon() {
+        builder = builder.icon(icon.clone());
+    }
+    builder.build(app)?;
+    Ok(())
+}
+
+fn emit_check(app: &AppHandle, action: &'static str, item: &CheckMenuItem<Wry>) {
+    let checked = item.is_checked().unwrap_or(false);
+    let _ = app.emit_to("main", "tray", TrayEvent { action, checked });
+}
+
+/// Фронтенд сообщает актуальное состояние, чтобы галочки в трее не расходились с настройками.
+#[tauri::command]
+pub fn sync_tray(
+    items: tauri::State<'_, TrayItems>,
+    mute: Option<bool>,
+    dnd: Option<bool>,
+    autostart: Option<bool>,
+) -> Result<(), String> {
+    let set = |item: &CheckMenuItem<Wry>, v: Option<bool>| match v {
+        Some(v) => item.set_checked(v).map_err(|e| e.to_string()),
+        None => Ok(()),
+    };
+    set(&items.mute, mute)?;
+    set(&items.dnd, dnd)?;
+    set(&items.autostart, autostart)
+}

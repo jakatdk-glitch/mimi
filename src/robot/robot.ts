@@ -1,0 +1,288 @@
+import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
+import { LogicalSize } from '@tauri-apps/api/window';
+import { IS_TAURI, WindowTracker } from '../platform/tauri';
+import { loadSettings, onSettingsChanged, publishSettings, type Settings } from '../settings/settings';
+import { Brain } from './brain';
+import { EMOTION_KEYS, EMOTION_NAMES, type EmotionName, type ReactionName, type SceneName } from './emotions';
+import { setupFeed } from './input/feed';
+import { SCENES } from './scenes';
+import { setupAudio } from './input/audio';
+import { setupEdge } from './input/edge';
+import { setupPointer } from './input/pointer';
+import { setupShake } from './input/shake';
+import { BASE, type RobotRenderer } from './renderer';
+import { SoundFx } from './sound';
+import type { RobotContext } from './types';
+
+export interface Robot {
+  brain: Brain;
+  renderer: RobotRenderer;
+  /** отладочный метроном: танцует без музыки; bpm = null выключает */
+  setMetronome(bpm: number | null, click: boolean): void;
+  dispose(): void;
+}
+
+export interface MetronomeEvent {
+  bpm: number | null;
+  click: boolean;
+}
+
+interface TrayEvent {
+  action: 'mute' | 'dnd';
+  checked: boolean;
+}
+
+/** Собирает рендерер, мозг, звуки и все входы в одно целое. */
+export function createRobot(
+  renderer: RobotRenderer,
+  canvas: HTMLCanvasElement,
+  onEmotion?: (e: EmotionName) => void,
+): Robot {
+  const brain = new Brain();
+  const sound = new SoundFx();
+  let settings = loadSettings();
+  let disposed = false;
+  const cleanups: (() => void)[] = [() => brain.dispose()];
+
+  brain.onChange((next, prev, intensity) => {
+    renderer.setEmotion(next, intensity);
+    if (next !== prev) sound.play(next, prev);
+    onEmotion?.(next);
+    // додумался! после размышления часто загорается лампочка
+    if (prev === 'thinking' && next !== 'thinking' && Math.random() < 0.6) brain.scene('idea');
+    // погладили, пока над головой тучка, — выглядывает радуга
+    if (next === 'love' && renderer.sceneName === 'raincloud') renderer.playScene('rainbow');
+    if (next === prev) {
+      // очень долгая ласка — одно большое сердце на весь экран
+      if (next === 'love' && intensity >= 3) brain.scene('bigheart');
+      return;
+    }
+    if (next === 'angry') brain.scene('steam');
+    if (next === 'sleepy') brain.scene('yawn');
+    if (next === 'thinking' && Math.random() < 0.5) brain.scene('gears');
+  });
+
+  // сценки: у бурных (взрыв, глитч) есть пауза, чтобы не надоедали
+  const COOLDOWN: Partial<Record<SceneName, number>> = {
+    explosion: 20_000,
+    glitch: 10_000,
+    confetti: 15_000,
+    steam: 6000,
+    sweat: 8000,
+    bigheart: 10_000,
+    overheat: 10 * 60_000,
+  };
+  const lastScene = new Map<SceneName, number>();
+  brain.onScene((name, data) => {
+    const now = performance.now();
+    if (now - (lastScene.get(name) ?? -Infinity) < (COOLDOWN[name] ?? 0)) return;
+    if (renderer.playScene(name, data)) lastScene.set(name, now);
+  });
+  renderer.onSceneCue = (s) => sound.playScene(s);
+  renderer.onSceneEnd = (name) => {
+    const then = SCENES[name].then;
+    if (then) brain.trigger(then.emotion, then.ms, { intensity: then.intensity });
+  };
+  brain.onReact((r, intensity) => {
+    renderer.play(r, intensity);
+    sound.playReaction(r);
+  });
+
+  let audio: ReturnType<typeof setupAudio> | null = null;
+  let edge: ReturnType<typeof setupEdge> | null = null;
+  let tracker: WindowTracker | null = null;
+
+  const apply = (s: Settings, prev: Settings | null) => {
+    settings = s;
+    renderer.setEyeColor(s.eyeColor);
+    renderer.setFollowEnabled(s.followCursor);
+    sound.volume = s.volume;
+    sound.muted = s.muted || s.dnd;
+    brain.sleepAfterMs = s.sleepAfterMin * 60_000;
+    brain.allowAnger = s.allowAnger;
+    brain.setDnd(s.dnd);
+    audio?.setEnabled(s.musicEnabled && !s.dnd);
+    if (tracker && (!prev || prev.size !== s.size)) {
+      void tracker.win.setSize(new LogicalSize(BASE * s.size, BASE * s.size));
+    }
+    if (prev && prev.gravity !== s.gravity) edge?.resettle();
+    if (IS_TAURI && (!prev || prev.muted !== s.muted || prev.dnd !== s.dnd)) {
+      void invoke('sync_tray', { mute: s.muted, dnd: s.dnd }).catch(() => {});
+    }
+  };
+
+  const update = (patch: Partial<Settings>) => {
+    const next = { ...settings, ...patch };
+    apply(next, settings);
+    void publishSettings(next);
+  };
+
+  apply(settings, null);
+  cleanups.push(onSettingsChanged((s) => apply(s, settings)));
+
+  // горячие клавиши для отладки: 1..9, 0, -, =, q..t переключают эмоции (Shift — сильнее)
+  const onKey = (e: KeyboardEvent) => {
+    const i = EMOTION_KEYS.indexOf(e.key.toLowerCase());
+    if (i >= 0 && i < EMOTION_NAMES.length) {
+      brain.trigger(EMOTION_NAMES[i], 4000, { force: true, intensity: e.shiftKey ? 1.6 : 1 });
+    }
+  };
+  window.addEventListener('keydown', onKey);
+  cleanups.push(() => window.removeEventListener('keydown', onKey));
+
+  const onContext = (e: MouseEvent) => {
+    e.preventDefault();
+    if (IS_TAURI) void invoke('open_settings');
+  };
+  window.addEventListener('contextmenu', onContext);
+  cleanups.push(() => window.removeEventListener('contextmenu', onContext));
+
+  const ctx: RobotContext = { renderer, brain, sound, canvas, tracker: null, settings: () => settings };
+
+  const init = async () => {
+    if (IS_TAURI) {
+      tracker = await WindowTracker.create();
+      if (disposed) return tracker.dispose();
+      ctx.tracker = tracker;
+      cleanups.push(() => tracker?.dispose());
+
+      const offTray = await listen<TrayEvent>('tray', ({ payload }) => {
+        if (payload.action === 'mute') update({ muted: payload.checked });
+        if (payload.action === 'dnd') update({ dnd: payload.checked });
+      });
+      const offDebug = await listen<EmotionName>('debug-emotion', ({ payload }) =>
+        brain.trigger(payload, 4000, { force: true }),
+      );
+      const offMetronome = await listen<MetronomeEvent>('debug-metronome', ({ payload }) =>
+        setMetronome(payload.bpm, payload.click),
+      );
+      const offIntensity = await listen<{ emotion: EmotionName; intensity: number }>('debug-emotion-intensity', ({ payload }) =>
+        brain.trigger(payload.emotion, 4000, { force: true, intensity: payload.intensity }),
+      );
+      const offReaction = await listen<ReactionName>('debug-reaction', ({ payload }) => brain.react(payload));
+      const offScene = await listen<SceneName>('debug-scene', ({ payload }) => renderer.playScene(payload, { files: 1 }));
+      // трей: прощание перед выходом или скрытием, приветствие при показе
+      const offFarewell = await listen('farewell', () => brain.react('goodbye'));
+      const offHello = await listen('hello', () => brain.react('greeting'));
+      // датчики компьютера: перегрев и батарейка
+      let hot = 0;
+      let lastBatteryWarn = 101;
+      let wasCharging = true;
+      const offStats = await listen<{ cpu: number; battery: number | null; charging: boolean }>('system-stats', ({ payload }) => {
+        hot = payload.cpu > 0.9 ? hot + 1 : 0;
+        if (hot >= 6) {
+          hot = 0;
+          brain.scene('overheat');
+        }
+        const b = payload.battery;
+        if (b !== null) {
+          if (!payload.charging && b <= 20 && lastBatteryWarn - b >= 5) {
+            lastBatteryWarn = b;
+            brain.scene('lowbattery');
+          }
+          // подключили зарядку после разряда — радуется
+          if (payload.charging && !wasCharging && lastBatteryWarn <= 20) brain.trigger('happy', 2000);
+          if (payload.charging) lastBatteryWarn = 101;
+        }
+        wasCharging = payload.charging;
+      });
+      cleanups.push(offTray, offDebug, offMetronome, offIntensity, offReaction, offScene, offFarewell, offHello, offStats);
+    }
+    if (disposed) return;
+
+    cleanups.push(setupPointer(ctx), setupShake(ctx), setupFeed(ctx));
+    edge = setupEdge(ctx);
+    audio = setupAudio(ctx);
+    cleanups.push(
+      () => edge?.dispose(),
+      () => audio?.dispose(),
+    );
+    // повторно: теперь есть окно (размер, трей) и аудио
+    apply(settings, null);
+    // робот здоровается, когда появляется
+    const hi = window.setTimeout(() => brain.react('greeting'), 700);
+    cleanups.push(() => clearTimeout(hi));
+  };
+  void init();
+
+  let metronome = 0;
+  function setMetronome(bpm: number | null, click: boolean) {
+    clearTimeout(metronome);
+    metronome = 0;
+    if (!bpm) {
+      brain.setCondition('metronome', null);
+      return;
+    }
+    sound.unlock();
+    brain.setCondition('metronome', 'dance');
+    const period = 60_000 / bpm;
+    const start = performance.now();
+    let n = 0;
+    // считаем от старта, а не от предыдущего щелчка, чтобы не накапливался дрейф таймера
+    const tick = () => {
+      renderer.onset();
+      if (click) sound.tick(n % 4 === 0);
+      n++;
+      metronome = window.setTimeout(tick, Math.max(0, start + n * period - performance.now()));
+    };
+    tick();
+  }
+  cleanups.push(() => clearTimeout(metronome));
+
+  // ----- время и даты: часики, сны, снег, праздники -----
+  let lastClockHour = new Date().getHours();
+  let lastDream = 0;
+  const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+  const once = (key: string, value: string) => {
+    try {
+      if (localStorage.getItem(key) === value) return false;
+      localStorage.setItem(key, value);
+    } catch {
+      // без хранилища покажем ещё раз — не страшно
+    }
+    return true;
+  };
+  const checkTime = () => {
+    const d = new Date();
+    const now = performance.now();
+    const h = d.getHours();
+    const m = d.getMonth() + 1;
+    const day = d.getDate();
+    // каждый час — часики
+    if (d.getMinutes() === 0 && h !== lastClockHour && brain.emotion !== 'sleep') {
+      lastClockHour = h;
+      brain.scene('clock', { hour: h, minute: 0 });
+    }
+    // во сне иногда снятся овечки
+    if (brain.emotion === 'sleep' && now - lastDream > 45_000) {
+      lastDream = now;
+      renderer.playScene('dream');
+    }
+    // Новый год: в первые минуты 1 января
+    if (m === 1 && day === 1 && h === 0 && once('mimi.newyear', String(d.getFullYear()))) {
+      brain.scene('newyear', { text: String(d.getFullYear()) });
+    }
+    // день рождения пользователя — раз в день
+    const bday = settings.birthday;
+    if (bday && bday === `${String(m).padStart(2, '0')}-${String(day).padStart(2, '0')}` && once('mimi.birthday', dayKey(d))) {
+      brain.scene('birthday');
+    }
+    // зима: иногда идёт снег
+    const winter = (m === 12 && day >= 10) || (m === 1 && day <= 10);
+    if (winter && brain.emotion === 'idle' && Math.random() < 1 / 30) brain.scene('snow');
+  };
+  const timeTimer = window.setInterval(checkTime, 20_000);
+  const firstCheck = window.setTimeout(checkTime, 4000);
+  cleanups.push(() => clearInterval(timeTimer), () => clearTimeout(firstCheck));
+
+  return {
+    brain,
+    renderer,
+    setMetronome,
+    dispose() {
+      disposed = true;
+      cleanups.reverse().forEach((fn) => fn());
+    },
+  };
+}

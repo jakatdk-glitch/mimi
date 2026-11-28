@@ -1,0 +1,131 @@
+mod audio;
+mod system;
+mod tray;
+
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
+
+use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+use tauri_plugin_autostart::MacosLauncher;
+
+/// Включён ли анализ системного звука (выключается в «не беспокоить» и в настройках).
+pub struct AudioEnabled(pub Arc<AtomicBool>);
+
+pub(crate) fn open_settings_window(app: &AppHandle) -> tauri::Result<()> {
+    if let Some(w) = app.get_webview_window("settings") {
+        w.unminimize()?;
+        w.show()?;
+        w.set_focus()?;
+        return Ok(());
+    }
+    WebviewWindowBuilder::new(app, "settings", WebviewUrl::App("settings.html".into()))
+        .title("Mimi — настройки")
+        .inner_size(400.0, 640.0)
+        .min_inner_size(360.0, 400.0)
+        .resizable(true)
+        .center()
+        .build()?;
+    Ok(())
+}
+
+/// Сколько длится сценка прощания, прежде чем окно спрячется или приложение закроется.
+const FAREWELL: std::time::Duration = std::time::Duration::from_millis(1500);
+
+pub(crate) fn toggle_main_window(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window("main") {
+        if w.is_visible().unwrap_or(true) {
+            // сначала робот машет ручкой, потом прячется
+            let _ = app.emit_to("main", "farewell", ());
+            std::thread::spawn(move || {
+                std::thread::sleep(FAREWELL);
+                let _ = w.hide();
+            });
+        } else {
+            let _ = w.show();
+            let _ = app.emit_to("main", "hello", ());
+        }
+    }
+}
+
+/// Выход с прощанием (если робот виден).
+pub(crate) fn quit_with_farewell(app: &AppHandle) {
+    let visible = app
+        .get_webview_window("main")
+        .and_then(|w| w.is_visible().ok())
+        .unwrap_or(false);
+    if !visible {
+        app.exit(0);
+        return;
+    }
+    let _ = app.emit_to("main", "farewell", ());
+    let app = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(FAREWELL);
+        app.exit(0);
+    });
+}
+
+// Обязательно async: на Windows создание окна из синхронной команды подвешивает WebView2.
+#[tauri::command]
+async fn open_settings(app: AppHandle) -> Result<(), String> {
+    open_settings_window(&app).map_err(|e| e.to_string())
+}
+
+/// Зажата ли левая кнопка мыши (нужно, чтобы понять, что перенос окна закончился).
+#[tauri::command]
+fn mouse_down() -> bool {
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON};
+        // SAFETY: простой вызов WinAPI без указателей.
+        let state = unsafe { GetAsyncKeyState(VK_LBUTTON as i32) };
+        (state as u16 & 0x8000) != 0
+    }
+    #[cfg(not(windows))]
+    {
+        false
+    }
+}
+
+#[tauri::command]
+fn set_audio_enabled(state: tauri::State<'_, AudioEnabled>, enabled: bool) {
+    state.0.store(enabled, Ordering::Relaxed);
+}
+
+pub fn run() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            if let Some(w) = app.get_webview_window("main") {
+                let _ = w.show();
+            }
+        }))
+        .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, None))
+        .invoke_handler(tauri::generate_handler![
+            open_settings,
+            mouse_down,
+            set_audio_enabled,
+            tray::sync_tray
+        ])
+        .setup(|app| {
+            tray::setup(app)?;
+
+            let enabled = Arc::new(AtomicBool::new(true));
+            app.manage(AudioEnabled(enabled.clone()));
+            audio::start(app.handle().clone(), enabled);
+            system::start(app.handle().clone());
+
+            // Alt+F4 по роботу прячет его в трей, а не закрывает приложение.
+            if let Some(main) = app.get_webview_window("main") {
+                let w = main.clone();
+                main.on_window_event(move |event| {
+                    if let WindowEvent::CloseRequested { api, .. } = event {
+                        api.prevent_close();
+                        let _ = w.hide();
+                    }
+                });
+            }
+            Ok(())
+        })
+        .run(tauri::generate_context!())
+        .expect("не удалось запустить приложение");
+}

@@ -1,0 +1,155 @@
+html,
+body,
+#root {
+  overflow: auto;
+  background: #161a21;
+  user-select: auto;
+  -webkit-user-select: auto;
+}
+
+body {
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  font-size: 14px;
+  color: #e6ebf2;
+  color-scheme: dark;
+}
+
+.settings {
+  padding: 18px 20px 24px;
+}
+
+h1 {
+  margin: 0 0 12px;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+section {
+  margin-bottom: 18px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #1e232c;
+}
+
+h2 {
+  margin: 4px 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #8a96a8;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 36px;
+}
+
+.row-label {
+  display: flex;
+  flex-direction: column;
+}
+
+.row-label small {
+  font-size: 12px;
+  color: #8a96a8;
+}
+
+.row-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.row-control output {
+  min-width: 48px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: #b8c2d0;
+}
+
+input[type='range'] {
+  width: 130px;
+  accent-color: #3ef0ff;
+}
+
+input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  accent-color: #3ef0ff;
+}
+
+input[type='color'] {
+  width: 28px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  background: none;
+}
+
+.swatches {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.swatch {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  padding: 0;
+}
+
+.swatch.active {
+  border-color: #fff;
+}
+
+.meter {
+  position: relative;
+  height: 8px;
+  margin: 6px 0 4px;
+  border-radius: 4px;
+  background: #11151b;
+  overflow: hidden;
+}
+
+.meter-fill {
+  height: 100%;
+  background: #4a5566;
+  transition: width 60ms linear;
+}
+
+.meter-fill.loud {
+  background: #3ef0ff;
+}
+
+.meter-thr {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #ff9a3c;
+}
+
+.settings .dev-panel {
+  max-width: none;
+}
+
+footer {
+  text-align: center;
+}
+
+.link {
+  font: inherit;
+  background: none;
+  border: none;
+  color: #8a96a8;
+  text-decoration: underline;
+  cursor: pointer;
+}

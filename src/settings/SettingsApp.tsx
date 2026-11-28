@@ -1,0 +1,175 @@
+import { invoke } from '@tauri-apps/api/core';
+import { emit, listen } from '@tauri-apps/api/event';
+import { disable as disableAutostart, enable as enableAutostart, isEnabled as autostartEnabled } from '@tauri-apps/plugin-autostart';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { IS_TAURI } from '../platform/tauri';
+import { DevPanel, type MetronomeState } from '../robot/DevPanel';
+import { AUDIO_EVENT, loudnessThreshold, type AudioFrame } from '../robot/input/audio';
+import { DEFAULT_SETTINGS, EYE_COLORS, loadSettings, onSettingsChanged, publishSettings, type Settings } from './settings';
+
+function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+  return (
+    <label className="row">
+      <span className="row-label">
+        {label}
+        {hint && <small>{hint}</small>}
+      </span>
+      <span className="row-control">{children}</span>
+    </label>
+  );
+}
+
+function Slider(props: { value: number; min: number; max: number; step: number; onChange: (v: number) => void; format?: (v: number) => string }) {
+  return (
+    <>
+      <input type="range" min={props.min} max={props.max} step={props.step} value={props.value} onChange={(e) => props.onChange(Number(e.target.value))} />
+      <output>{props.format ? props.format(props.value) : props.value}</output>
+    </>
+  );
+}
+
+function AudioMeter({ sensitivity }: { sensitivity: number }) {
+  const [level, setLevel] = useState(0);
+  const peak = useRef(0);
+  useEffect(() => {
+    if (!IS_TAURI) return;
+    const un = listen<AudioFrame>(AUDIO_EVENT, ({ payload }) => {
+      peak.current = Math.max(payload.rms, peak.current * 0.9);
+      setLevel(peak.current);
+    });
+    return () => void un.then((f) => f());
+  }, []);
+  // логарифмическая шкала: 0.001..0.5
+  const pos = (v: number) => Math.max(0, Math.min(1, (Math.log10(Math.max(v, 1e-3)) + 3) / 2.7)) * 100;
+  const thr = loudnessThreshold(sensitivity);
+  return (
+    <div className="meter" title="Текущая громкость системного звука и порог танца">
+      <div className={`meter-fill ${level > thr ? 'loud' : ''}`} style={{ width: `${pos(level)}%` }} />
+      <div className="meter-thr" style={{ left: `${pos(thr)}%` }} />
+    </div>
+  );
+}
+
+export default function SettingsApp() {
+  const [s, setS] = useState<Settings>(loadSettings);
+  const [autostart, setAutostart] = useState<boolean | null>(null);
+  const [metronome, setMetronome] = useState<MetronomeState>({ bpm: null, click: false });
+
+  useEffect(() => onSettingsChanged(setS), []);
+  useEffect(() => {
+    if (IS_TAURI) autostartEnabled().then(setAutostart, () => setAutostart(null));
+  }, []);
+
+  const set = <K extends keyof Settings>(key: K, value: Settings[K]) => {
+    const next = { ...s, [key]: value };
+    setS(next);
+    void publishSettings(next);
+  };
+
+  const toggleAutostart = async (on: boolean) => {
+    try {
+      if (on) await enableAutostart();
+      else await disableAutostart();
+      setAutostart(on);
+      await invoke('sync_tray', { autostart: on });
+    } catch (e) {
+      alert(`Не удалось изменить автозапуск: ${e}`);
+    }
+  };
+
+  const pct = (v: number) => `${Math.round(v * 100)}%`;
+
+  return (
+    <div className="settings">
+      <h1>Mimi</h1>
+
+      <section>
+        <h2>Внешний вид</h2>
+        <Row label="Цвет глаз">
+          <span className="swatches">
+            {EYE_COLORS.map((c) => (
+              <button key={c} className={`swatch ${c === s.eyeColor ? 'active' : ''}`} style={{ background: c }} onClick={() => set('eyeColor', c)} aria-label={c} />
+            ))}
+            <input type="color" value={s.eyeColor} onChange={(e) => set('eyeColor', e.target.value)} />
+          </span>
+        </Row>
+        <Row label="Размер">
+          <Slider value={s.size} min={0.5} max={1.6} step={0.05} onChange={(v) => set('size', v)} format={pct} />
+        </Row>
+      </section>
+
+      <section>
+        <h2>Поведение</h2>
+        <Row label="Следить за курсором">
+          <input type="checkbox" checked={s.followCursor} onChange={(e) => set('followCursor', e.target.checked)} />
+        </Row>
+        <Row label="Гравитация" hint="падает до панели задач">
+          <input type="checkbox" checked={s.gravity} onChange={(e) => set('gravity', e.target.checked)} />
+        </Row>
+        <Row label="Чувствительность к тряске">
+          <Slider value={s.shakeSensitivity} min={0} max={1} step={0.05} onChange={(v) => set('shakeSensitivity', v)} format={pct} />
+        </Row>
+        <Row label="Может злиться" hint="иначе только раздражается">
+          <input type="checkbox" checked={s.allowAnger} onChange={(e) => set('allowAnger', e.target.checked)} />
+        </Row>
+        <Row label="Ваш день рождения" hint="робот поздравит тортиком">
+          <input
+            type="date"
+            value={s.birthday ? `2000-${s.birthday}` : ''}
+            onChange={(e) => set('birthday', e.target.value ? e.target.value.slice(5) : '')}
+          />
+        </Row>
+        <Row label="Засыпать через">
+          <Slider value={s.sleepAfterMin} min={1} max={30} step={1} onChange={(v) => set('sleepAfterMin', v)} format={(v) => `${v} мин`} />
+        </Row>
+      </section>
+
+      <section>
+        <h2>Музыка</h2>
+        <Row label="Танцевать под музыку">
+          <input type="checkbox" checked={s.musicEnabled} onChange={(e) => set('musicEnabled', e.target.checked)} />
+        </Row>
+        <Row label="Чувствительность">
+          <Slider value={s.musicSensitivity} min={0} max={1} step={0.05} onChange={(v) => set('musicSensitivity', v)} format={pct} />
+        </Row>
+        <AudioMeter sensitivity={s.musicSensitivity} />
+      </section>
+
+      <section>
+        <h2>Звук и система</h2>
+        <Row label="Громкость">
+          <Slider value={s.volume} min={0} max={1} step={0.05} onChange={(v) => set('volume', v)} format={pct} />
+        </Row>
+        <Row label="Без звука">
+          <input type="checkbox" checked={s.muted} onChange={(e) => set('muted', e.target.checked)} />
+        </Row>
+        <Row label="Не беспокоить" hint="спит и ни на что не реагирует">
+          <input type="checkbox" checked={s.dnd} onChange={(e) => set('dnd', e.target.checked)} />
+        </Row>
+        <Row label="Запускать с Windows">
+          <input type="checkbox" disabled={autostart === null} checked={!!autostart} onChange={(e) => void toggleAutostart(e.target.checked)} />
+        </Row>
+      </section>
+
+      <section>
+        <h2>Отладка</h2>
+        <DevPanel
+          onPick={(emotion, intensity) => void emit('debug-emotion-intensity', { emotion, intensity })}
+          onReact={(r) => void emit('debug-reaction', r)}
+          onScene={(s) => void emit('debug-scene', s)}
+          metronome={metronome}
+          onMetronome={(m) => {
+            setMetronome(m);
+            void emit('debug-metronome', m);
+          }}
+        />
+      </section>
+
+      <footer>
+        <button className="link" onClick={() => { setS(DEFAULT_SETTINGS); void publishSettings(DEFAULT_SETTINGS); }}>
+          Сбросить настройки
+        </button>
+      </footer>
+    </div>
+  );
+}

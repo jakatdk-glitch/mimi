@@ -1,0 +1,72 @@
+import { emit, listen } from '@tauri-apps/api/event';
+import { IS_TAURI } from '../platform/tauri';
+
+export interface Settings {
+  eyeColor: string;
+  /** масштаб окна, 1 = 300x300 */
+  size: number;
+  followCursor: boolean;
+  gravity: boolean;
+  /** 0..1 */
+  shakeSensitivity: number;
+  musicEnabled: boolean;
+  /** 0..1 */
+  musicSensitivity: number;
+  volume: number;
+  muted: boolean;
+  dnd: boolean;
+  sleepAfterMin: number;
+  /** может ли злиться (как у настоящего Eilik, отключается) */
+  allowAnger: boolean;
+  /** день рождения пользователя «ММ-ДД» или пусто */
+  birthday: string;
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  eyeColor: '#3ef0ff',
+  size: 1,
+  followCursor: true,
+  gravity: true,
+  shakeSensitivity: 0.5,
+  musicEnabled: true,
+  musicSensitivity: 0.5,
+  volume: 0.6,
+  muted: false,
+  dnd: false,
+  sleepAfterMin: 3,
+  allowAnger: true,
+  birthday: '',
+};
+
+export const EYE_COLORS = ['#3ef0ff', '#5cffa8', '#ffd23e', '#ff7ad9', '#b48cff', '#ffffff'];
+
+const KEY = 'mimi.settings';
+const EVENT = 'settings-changed';
+
+export function loadSettings(): Settings {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+  } catch {
+    // повреждённые настройки: берём значения по умолчанию
+  }
+  return { ...DEFAULT_SETTINGS };
+}
+
+/** сохранить и разослать всем окнам приложения */
+export async function publishSettings(s: Settings) {
+  localStorage.setItem(KEY, JSON.stringify(s));
+  if (IS_TAURI) await emit(EVENT, s);
+}
+
+export function onSettingsChanged(fn: (s: Settings) => void): () => void {
+  if (IS_TAURI) {
+    const p = listen<Settings>(EVENT, (e) => fn({ ...DEFAULT_SETTINGS, ...e.payload }));
+    return () => void p.then((un) => un());
+  }
+  const h = (e: StorageEvent) => {
+    if (e.key === KEY) fn(loadSettings());
+  };
+  window.addEventListener('storage', h);
+  return () => window.removeEventListener('storage', h);
+}

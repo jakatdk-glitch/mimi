@@ -1,0 +1,163 @@
+html,
+body,
+#root {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.robot {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  touch-action: none;
+}
+
+/* ----- браузерный режим разработки ----- */
+html.browser body {
+  background: radial-gradient(circle at 50% 30%, #3a4250, #1b1f27 70%);
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  color: #e6ebf2;
+}
+
+.browser-stage {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+}
+
+.browser-robot {
+  width: 300px;
+  height: 300px;
+  border: 1px dashed rgba(255, 255, 255, 0.15);
+  border-radius: 8px;
+}
+
+.browser-robot .robot {
+  width: 300px;
+  height: 300px;
+}
+
+.dev-panel {
+  max-width: 520px;
+  text-align: center;
+}
+
+.dev-current {
+  margin-bottom: 10px;
+  font-size: 14px;
+  opacity: 0.85;
+}
+
+.dev-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+}
+
+.dev-buttons button {
+  font: inherit;
+  font-size: 13px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.06);
+  color: inherit;
+  cursor: pointer;
+}
+
+.dev-buttons button:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.dev-buttons button.active {
+  background: #3ef0ff;
+  border-color: #3ef0ff;
+  color: #0b1016;
+}
+
+.dev-metronome {
+  margin-top: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+}
+
+.dev-check {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.dev-link {
+  color: #8fe9f5;
+  font-size: 13px;
+}
+
+/* ----- раскадровка ----- */
+html.browser:has(.storyboard) body,
+html.browser:has(.storyboard) #root {
+  overflow: auto;
+}
+
+.storyboard {
+  padding: 20px 28px 40px;
+}
+
+.storyboard h1 {
+  margin: 0 0 4px;
+  font-size: 20px;
+}
+
+.storyboard p {
+  margin: 0 0 16px;
+  font-size: 13px;
+  opacity: 0.7;
+}
+
+.storyboard h2 {
+  margin: 18px 0 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.story-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.story-row figure {
+  margin: 0;
+  text-align: center;
+}
+
+.story-frame {
+  display: block;
+  width: 92px;
+  height: 92px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.story-row figcaption {
+  font-size: 11px;
+  opacity: 0.6;
+}
+
+.story-row figcaption.on-beat {
+  opacity: 1;
+  color: #8fe9f5;
+}

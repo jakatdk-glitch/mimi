@@ -192,3 +192,10 @@ footer {
   gap: 6px;
   margin: 4px 0 10px;
 }
+
+.hint {
+  margin: 0 0 8px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #8a96a8;
+}

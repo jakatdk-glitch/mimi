@@ -205,6 +205,19 @@ export default function SettingsApp() {
       </section>
 
       <section>
+        <h2>Игры</h2>
+        <p className="hint">
+          Угадай руку — щёлкните по ручке, где звёздочка. Поймай курсор — 30 секунд Mimi ловит курсор головой. Мячик бросайте мышью, правый
+          клик по нему — убрать. Игры есть и в меню трея.
+        </p>
+        <div className="walk-debug">
+          <button className="btn" disabled={!IS_TAURI} onClick={() => void emit('game', 'hand')}>Угадай руку</button>
+          <button className="btn" disabled={!IS_TAURI} onClick={() => void emit('game', 'chase')}>Поймай курсор</button>
+          <button className="btn" disabled={!IS_TAURI} onClick={() => void emit('game', 'ball')}>Мячик</button>
+        </div>
+      </section>
+
+      <section>
         <h2>Музыка</h2>
         <Row label="Танцевать под музыку">
           <input type="checkbox" checked={s.musicEnabled} onChange={(e) => set('musicEnabled', e.target.checked)} />

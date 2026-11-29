@@ -16,6 +16,12 @@ const KEEP: EmotionName[] = [...START, 'curious'];
 
 export type WalkAction = 'stroll' | 'climb' | 'hop';
 
+export interface WalkControl {
+  /** выполнить действие сейчас; true — получилось */
+  run(action: WalkAction): Promise<boolean>;
+  dispose(): void;
+}
+
 type Step = 'go' | 'done' | 'abort';
 
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
@@ -25,9 +31,9 @@ const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
  * Прогулки: робот сам ходит вдоль панели задач, запрыгивает на заголовок активного окна,
  * гуляет по нему и спрыгивает обратно. Только когда он спокоен и его никто не трогает.
  */
-export function setupWalk(ctx: RobotContext, edge: EdgeControl): () => void {
+export function setupWalk(ctx: RobotContext, edge: EdgeControl): WalkControl {
   const { tracker, brain, renderer } = ctx;
-  if (!tracker) return () => {};
+  if (!tracker) return { run: async () => false, dispose() {} };
 
   let timer = 0;
   let raf = 0;
@@ -211,12 +217,12 @@ export function setupWalk(ctx: RobotContext, edge: EdgeControl): () => void {
 
   const run = async (action: WalkAction) => {
     const sf = edge.surface();
-    if (busy || !sf || !edge.settled) return;
+    if (busy || !sf || !edge.settled) return false;
     busy = true;
     try {
-      if (action === 'stroll') await stroll(sf);
-      else if (action === 'climb') await climb(sf);
-      else await hopDown(sf);
+      if (action === 'stroll') return await stroll(sf);
+      if (action === 'climb') return await climb(sf);
+      return await hopDown(sf);
     } finally {
       busy = false;
       renderer.setWalk(0);
@@ -226,7 +232,7 @@ export function setupWalk(ctx: RobotContext, edge: EdgeControl): () => void {
 
   const decide = async () => {
     const sf = edge.surface();
-    if (!busy && sf && edge.settled && START.includes(brain.emotion) && allowed() && !brain.asleep) {
+    if (!busy && !ctx.game.active && sf && edge.settled && START.includes(brain.emotion) && allowed() && !brain.asleep) {
       const r = Math.random();
       if (sf.perch) {
         if (r < 0.45) await run('stroll');
@@ -252,10 +258,13 @@ export function setupWalk(ctx: RobotContext, edge: EdgeControl): () => void {
 
   if (import.meta.env.DEV) Object.assign(window, { mimiWalk: run });
 
-  return () => {
-    disposed = true;
-    clearTimeout(timer);
-    cancelAnimationFrame(raf);
-    void offDebug.then((un) => un());
+  return {
+    run,
+    dispose() {
+      disposed = true;
+      clearTimeout(timer);
+      cancelAnimationFrame(raf);
+      void offDebug.then((un) => un());
+    },
   };
 }

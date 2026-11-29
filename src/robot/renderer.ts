@@ -14,6 +14,7 @@ import {
 import { noise } from './anim';
 import { SCENES, type Scene, type SceneCtx, type SceneData, type SceneSound } from './scenes';
 import { BeatClock, Choreographer, NEUTRAL_POSE, type DancePose } from './dance';
+import { star } from './sceneKit';
 import {
   BEHAVIORS,
   ENTRIES,
@@ -44,6 +45,17 @@ export const FEET = { left: 150 + (BODY.x - 150) * ROBOT_SCALE, right: 150 + (BO
 
 type Side = 'left' | 'right';
 export type HitZone = 'head' | 'body' | null;
+
+/** поза ручек в мини-игре «угадай руку» (left/right — как видит пользователь) */
+export interface HandsPose {
+  /** подъём ручек, рад (добавляется к обычной позе) */
+  armL: number;
+  armR: number;
+  /** ручки сжаты в кулачки */
+  fists: boolean;
+  /** в какой ручке видна звёздочка (0..1 — насколько она проявилась) */
+  item: { side: Side; amount: number } | null;
+}
 
 class Spring {
   v = 0;
@@ -276,11 +288,19 @@ export class RobotRenderer {
 
   // прогулки: походка вперевалку и прыжки на окна
   private walkDir = 0;
+  private walkSpeed = 1;
   private walkFacing = 1;
   private walkAmt = 0;
   private walkPhase = 0;
   private jumpTarget = 0;
   private jumpPose = 0;
+
+  // мини-игры: ручки с кулачками и звёздочкой, взгляд на мячик
+  private hands: HandsPose | null = null;
+  private handArm = { left: 0, right: 0, fist: 0, item: 0, itemSide: 'left' as Side };
+  private lookAt: { x: number; y: number } | null = null;
+  /** где рисовать звёздочку: запоминаем при рисовании ручек, рисуем поверх головы */
+  private starAt: DOMMatrix | null = null;
 
   private particles: Particle[] = [];
   private nextParticle = 0;
@@ -421,10 +441,26 @@ export class RobotRenderer {
     this.gazeBias = { x, y };
   }
 
-  /** идёт влево (-1), вправо (1) или стоит (0) */
-  setWalk(dir: number) {
+  /** идёт влево (-1), вправо (1) или стоит (0); speed > 1 — бежит */
+  setWalk(dir: number, speed = 1) {
     this.walkDir = Math.sign(dir);
+    this.walkSpeed = speed;
     if (dir) this.walkFacing = Math.sign(dir);
+  }
+
+  /** поза ручек для «угадай руку»; null — обычные ручки */
+  setHands(p: HandsPose | null) {
+    this.hands = p;
+  }
+
+  /** смотреть на точку (базовые координаты окна) вместо курсора; null — снова на курсор */
+  setLookAt(p: { x: number; y: number } | null) {
+    this.lookAt = p;
+  }
+
+  /** значок над головой: «?», «!» и т.п. */
+  emitParticle(kind: ParticleKind) {
+    this.spawnParticle(kind);
   }
 
   /** прыжок: >0 присел перед толчком, <0 вытянулся в полёте, 0 — обычная поза */
@@ -490,12 +526,22 @@ export class RobotRenderer {
     if (inRoundRect(x, y, BODY)) return 'body';
     // ручки
     if (y > BODY.y + 10 && y < BODY.y + 60 && x > BODY.x - 18 && x < BODY.x + BODY.w + 18) return 'body';
+    // поднятые кулачки в мини-игре
+    if (this.handArm.fist > 0.5) {
+      for (const side of [-1, 1]) {
+        const a = -side * (0.42 + (side < 0 ? this.handArm.left : this.handArm.right));
+        const sx = side < 0 ? BODY.x + 2 : BODY.x + BODY.w - 2;
+        const fx = sx - 40 * Math.sin(a);
+        const fy = BODY.y + 20 + 40 * Math.cos(a);
+        if (Math.hypot(x - fx, y - fy) < 26) return 'body';
+      }
+    }
     return null;
   }
 
   /** сколько кадров в секунду нужно сейчас: в покое и во сне меньше, чтобы беречь процессор */
   private targetFps() {
-    const busy = this.scene || this.danceAmt > 0 || this.walkAmt > 0 || this.jumpPose !== 0 || this.active.some((a) => a.kind !== 'micro') || this.particles.length > 0;
+    const busy = this.scene || this.danceAmt > 0 || this.walkAmt > 0 || this.jumpPose !== 0 || this.hands || this.handArm.fist > 0.01 || this.active.some((a) => a.kind !== 'micro') || this.particles.length > 0;
     if (busy || this.blink.start >= 0) return 60;
     if (this.emotion === 'sleep') return 15;
     if (this.emotion === 'idle' || this.emotion === 'sleepy') return 30;
@@ -685,11 +731,13 @@ export class RobotRenderer {
     let tx =
       this.saccade.x * sac + (def.gaze?.x ?? 0) + this.gazeBias.x + this.pose.gazeX * this.danceAmt + this.walkFacing * 16 * this.walkAmt;
     let ty = this.saccade.y * sac + (def.gaze?.y ?? 0) + this.gazeBias.y;
-    if (this.cursor && this.followEnabled && fx.follow > 0) {
-      const dx = this.cursor.x - FACE_CENTER.x;
-      const dy = this.cursor.y - FACE_CENTER.y;
-      tx += 24 * Math.tanh(dx / 220) * fx.follow;
-      ty += 16 * Math.tanh(dy / 180) * fx.follow;
+    const target = this.lookAt ?? (this.followEnabled ? this.cursor : null);
+    const follow = this.lookAt ? Math.max(fx.follow, 0.9) : fx.follow;
+    if (target && follow > 0) {
+      const dx = target.x - FACE_CENTER.x;
+      const dy = target.y - FACE_CENTER.y;
+      tx += 24 * Math.tanh(dx / 220) * follow;
+      ty += 16 * Math.tanh(dy / 180) * follow;
     }
     if (fx.gaze) {
       tx = lerp(tx, fx.gaze.x, fx.gaze.w);
@@ -807,6 +855,8 @@ export class RobotRenderer {
       m.armL += (0.25 + Math.max(0, step) * 0.45) * w;
       m.armR += (0.25 + Math.max(0, -step) * 0.45) * w;
     }
+    m.armL += this.handArm.left;
+    m.armR += this.handArm.right;
     const j = this.jumpPose;
     if (j !== 0) {
       squash += j * 1.6;
@@ -824,7 +874,15 @@ export class RobotRenderer {
     this.walkAmt = approach(this.walkAmt, this.walkDir ? 1 : 0, 8, dt);
     if (this.walkAmt < 0.01) this.walkAmt = 0;
     // два шага в секунду; останавливаемся на полушаге, чтобы не замирать в подскоке
-    if (this.walkDir || Math.abs(Math.sin(this.walkPhase)) > 0.05) this.walkPhase += dt * Math.PI * 4;
+    if (this.walkDir || Math.abs(Math.sin(this.walkPhase)) > 0.05) this.walkPhase += dt * Math.PI * 4 * this.walkSpeed;
+    const h = this.hands;
+    this.handArm.left = approach(this.handArm.left, h?.armL ?? 0, 14, dt);
+    this.handArm.right = approach(this.handArm.right, h?.armR ?? 0, 14, dt);
+    this.handArm.fist = approach(this.handArm.fist, h?.fists ? 1 : 0, 12, dt);
+    // звёздочка проявляется и гаснет плавно; сторона меняется, только когда она погасла
+    if (h?.item && (h.item.side === this.handArm.itemSide || this.handArm.item < 0.05)) this.handArm.itemSide = h.item.side;
+    const itemTarget = h?.item && h.item.side === this.handArm.itemSide ? h.item.amount : 0;
+    this.handArm.item = approach(this.handArm.item, itemTarget, 10, dt);
     this.jumpPose = approach(this.jumpPose, this.jumpTarget, 18, dt);
     if (this.jumpTarget === 0 && Math.abs(this.jumpPose) < 0.005) this.jumpPose = 0;
   }
@@ -937,6 +995,7 @@ export class RobotRenderer {
       c.restore();
     }
     c.restore();
+    this.drawHandStar(c);
 
     if (scene?.world && sctx) {
       c.save();
@@ -966,6 +1025,47 @@ export class RobotRenderer {
     return g;
   }
 
+  /** кулачок на конце ручки и звёздочка в нём (мини-игра «угадай руку») */
+  private drawHandExtras(c: CanvasRenderingContext2D, side: Side, angle: number) {
+    const f = this.handArm.fist;
+    const shown = this.handArm.itemSide === side ? this.handArm.item : 0;
+    if (f < 0.02 && shown < 0.02) return;
+    c.save();
+    c.translate(0, 40);
+    if (f > 0.02) {
+      c.beginPath();
+      c.arc(0, 0, 13 * f, 0, TAU);
+      c.fillStyle = this.shellGradient(c, -10, 10);
+      c.fill();
+      c.strokeStyle = 'rgba(30,40,55,0.22)';
+      c.lineWidth = 1.5;
+      c.stroke();
+    }
+    if (shown > 0.02) {
+      // звёздочка над кулачком всегда «вверх», как бы ни была повёрнута ручка
+      c.rotate(-angle);
+      c.translate(0, -30 * shown);
+      this.starAt = c.getTransform();
+    }
+    c.restore();
+  }
+
+  private drawHandStar(c: CanvasRenderingContext2D) {
+    const m = this.starAt;
+    this.starAt = null;
+    const shown = this.handArm.item;
+    if (!m || shown < 0.02) return;
+    const [r, g, b] = this.color.map((v) => v | 0);
+    c.save();
+    c.setTransform(m);
+    c.shadowColor = `rgba(${r},${g},${b},0.9)`;
+    c.shadowBlur = 14;
+    c.fillStyle = `rgba(${r},${g},${b},${shown})`;
+    star(c, 0, 0, 20 * shown);
+    c.fill();
+    c.restore();
+  }
+
   /** raise: подъём ручки наружу от опущенного положения, рад */
   private drawArms(c: CanvasRenderingContext2D, raiseL: number, raiseR: number) {
     for (const side of [-1, 1]) {
@@ -982,6 +1082,7 @@ export class RobotRenderer {
       c.strokeStyle = 'rgba(30,40,55,0.18)';
       c.lineWidth = 1.5;
       c.stroke();
+      this.drawHandExtras(c, side < 0 ? 'left' : 'right', -side * (0.42 + raise));
       c.restore();
     }
   }

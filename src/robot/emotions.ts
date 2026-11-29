@@ -73,7 +73,8 @@ export type SceneName =
   | 'equalizer'
   | 'snow'
   | 'newyear'
-  | 'birthday';
+  | 'birthday'
+  | 'score';
 
 export const SCENES_LABELS: Record<SceneName, string> = {
   explosion: 'Взрыв',
@@ -107,6 +108,7 @@ export const SCENES_LABELS: Record<SceneName, string> = {
   snow: 'Снег',
   newyear: 'Новый год',
   birthday: 'День рождения',
+  score: 'Счёт игры',
 };
 
 export const SCENE_NAMES = Object.keys(SCENES_LABELS) as SceneName[];

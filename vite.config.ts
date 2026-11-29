@@ -19,6 +19,7 @@ export default defineConfig({
       input: {
         main: resolve(root, 'index.html'),
         settings: resolve(root, 'settings.html'),
+        ball: resolve(root, 'ball.html'),
       },
     },
   },

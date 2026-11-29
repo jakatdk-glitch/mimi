@@ -73,6 +73,50 @@ async fn open_settings(app: AppHandle) -> Result<(), String> {
     open_settings_window(&app).map_err(|e| e.to_string())
 }
 
+/// Мячик для мини-игры: маленькое прозрачное окно поверх всех. x, y — где центр мячика,
+/// физические пиксели.
+#[tauri::command]
+async fn open_ball(app: AppHandle, x: i32, y: i32) -> Result<(), String> {
+    let w = match app.get_webview_window("ball") {
+        Some(w) => w,
+        None => {
+            let w = WebviewWindowBuilder::new(&app, "ball", WebviewUrl::App("ball.html".into()))
+                .title("Mimi — мячик")
+                // Windows не даёт окну быть уже ~136 px, поэтому окно больше мячика, а мячик в центре
+                .inner_size(144.0, 144.0)
+                .transparent(true)
+                .decorations(false)
+                .always_on_top(true)
+                .skip_taskbar(true)
+                .resizable(false)
+                .shadow(false)
+                .focused(false)
+                .visible(false)
+                .build()
+                .map_err(|e| e.to_string())?;
+            let handle = app.clone();
+            w.on_window_event(move |event| {
+                if let WindowEvent::Destroyed = event {
+                    let _ = handle.emit_to("main", "ball-closed", ());
+                }
+            });
+            w
+        }
+    };
+    let size = w.outer_size().map_err(|e| e.to_string())?;
+    let (half_w, half_h) = (size.width as i32 / 2, size.height as i32 / 2);
+    w.set_position(tauri::PhysicalPosition::new(x - half_w, y - half_h)).map_err(|e| e.to_string())?;
+    w.show().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn close_ball(app: AppHandle) -> Result<(), String> {
+    if let Some(w) = app.get_webview_window("ball") {
+        w.destroy().map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
 /// Зажата ли левая кнопка мыши (нужно, чтобы понять, что перенос окна закончился).
 #[tauri::command]
 fn mouse_down() -> bool {
@@ -105,6 +149,8 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
             open_settings,
+            open_ball,
+            close_ball,
             mouse_down,
             set_audio_enabled,
             tray::sync_tray,

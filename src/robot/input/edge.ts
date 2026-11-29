@@ -39,8 +39,8 @@ export interface EdgeControl {
   surface(): Surface | null;
   /** встал на окно (после прыжка) или на пол; x — где сейчас левый край окна робота */
   land(perch: WinRect | null, x?: number): void;
-  /** переставить робота по опоре (ходьба): x — левый край окна робота */
-  place(x: number): void;
+  /** переставить робота по опоре (ходьба): x — левый край окна робота, lift — подпрыгнул на столько пикселей */
+  place(x: number, lift?: number): void;
   /** упасть с текущего места под действием гравитации */
   fall(): void;
   /** проверить, не стоит ли у края (после прогулки) */
@@ -400,11 +400,11 @@ export function setupEdge(ctx: RobotContext): EdgeControl {
       savePosition();
       checkEdge();
     },
-    place(x) {
+    place(x, lift = 0) {
       const sf = surface();
       if (!sf) return;
       if (perch) offset = x - perch.x;
-      void tracker.moveTo(x, sf.y - FLOOR_Y * tracker.k);
+      void tracker.moveTo(x, sf.y - FLOOR_Y * tracker.k - lift);
     },
     fall: () => void fall(),
     checkEdge,

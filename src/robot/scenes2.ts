@@ -548,6 +548,20 @@ export const WAVE2: Partial<Record<SceneName, Scene>> = {
     },
   },
 
+  // ---------------- счёт мини-игры ----------------
+  score: {
+    duration: 2.4,
+    cues: [{ t: 0.15, sound: 'ding' }],
+    hideEyes: (t) => hold(t, 0.05, 0.2, 2.05, 2.35),
+    screen(c, s) {
+      const a = hold(s.t, 0.05, 0.2, 2.05, 2.35);
+      if (a <= 0) return;
+      // без данных (раскадровка, отладка) — пример счёта
+      const text = s.data.text ?? '2 : 1';
+      popText(c, text, CX, CY, backOut(clamp01((s.t - 0.08) / 0.35)) * a, s.rgb(1), text.length > 4 ? 30 : 44);
+    },
+  },
+
   // ---------------- эквалайзер (тихая музыка) ----------------
   equalizer: {
     duration: 1,

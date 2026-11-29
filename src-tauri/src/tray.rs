@@ -1,5 +1,5 @@
 use serde::Serialize;
-use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
+use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{App, AppHandle, Emitter, Manager, Wry};
 use tauri_plugin_autostart::ManagerExt;
@@ -26,6 +26,16 @@ pub fn setup(app: &App) -> tauri::Result<()> {
     let dnd = CheckMenuItem::with_id(app, "dnd", "Не беспокоить", true, false, None::<&str>)?;
     let autostart =
         CheckMenuItem::with_id(app, "autostart", "Запускать с Windows", true, autostart_on, None::<&str>)?;
+    let games = Submenu::with_items(
+        app,
+        "Игры",
+        true,
+        &[
+            &MenuItem::with_id(app, "game:hand", "Угадай руку", true, None::<&str>)?,
+            &MenuItem::with_id(app, "game:chase", "Поймай курсор", true, None::<&str>)?,
+            &MenuItem::with_id(app, "game:ball", "Мячик", true, None::<&str>)?,
+        ],
+    )?;
     let settings = MenuItem::with_id(app, "settings", "Настройки…", true, None::<&str>)?;
     let update = MenuItem::with_id(app, "update", "Проверить обновления", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Выход", true, None::<&str>)?;
@@ -34,6 +44,7 @@ pub fn setup(app: &App) -> tauri::Result<()> {
         app,
         &[
             &toggle,
+            &games,
             &PredefinedMenuItem::separator(app)?,
             &mute,
             &dnd,
@@ -75,6 +86,9 @@ pub fn setup(app: &App) -> tauri::Result<()> {
                 let _ = crate::open_settings_window(app);
             }
             "update" => crate::updater::tray_clicked(app),
+            id if id.starts_with("game:") => {
+                let _ = app.emit_to("main", "game", &id[5..]);
+            }
             "quit" => crate::quit_with_farewell(app),
             _ => {}
         })

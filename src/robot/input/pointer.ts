@@ -90,7 +90,7 @@ export function setupPointer(ctx: RobotContext): () => void {
   };
 
   // ----- ласка, клики, drag -----
-  let down: { sx: number; sy: number; zone: HitZone } | null = null;
+  let down: { sx: number; sy: number; x: number; y: number; zone: HitZone } | null = null;
   let petTimer = 0;
   let petInterval = 0;
   let petting = false;
@@ -130,7 +130,7 @@ export function setupPointer(ctx: RobotContext): () => void {
     const zone = renderer.hitTest(p.x, p.y);
     if (!zone) return;
     brain.activity();
-    down = { sx: e.screenX, sy: e.screenY, zone };
+    down = { sx: e.screenX, sy: e.screenY, x: p.x, y: p.y, zone };
     if (zone === 'head') petTimer = window.setTimeout(startPet, PET_DELAY_MS);
   };
 
@@ -174,6 +174,8 @@ export function setupPointer(ctx: RobotContext): () => void {
     stopPet();
     down = null;
     if (!wasDown || wasPetting) return;
+    // мини-игра может забрать клик себе (например, выбор ручки)
+    if (ctx.game.onClick?.(wasDown.x, wasDown.y)) return;
     const now = performance.now();
     const double = now - lastClick < DOUBLE_CLICK_MS;
     lastClick = now;
@@ -238,6 +240,7 @@ export function setupPointer(ctx: RobotContext): () => void {
       busy = true;
       try {
         const c = await cursorPosition();
+        ctx.cursor = { x: c.x, y: c.y };
         const p = tracker.toBase(c.x, c.y);
         handleCursor(p.x, p.y);
         const over = renderer.hitTest(p.x, p.y) !== null;

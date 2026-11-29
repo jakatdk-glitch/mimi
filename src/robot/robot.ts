@@ -12,6 +12,7 @@ import { setupEdge } from './input/edge';
 import { setupPointer } from './input/pointer';
 import { setupShake } from './input/shake';
 import { setupWalk } from './input/walk';
+import { setupGames } from './games';
 import { BASE, type RobotRenderer } from './renderer';
 import { SoundFx } from './sound';
 import type { RobotContext } from './types';
@@ -140,7 +141,16 @@ export function createRobot(
   window.addEventListener('contextmenu', onContext);
   cleanups.push(() => window.removeEventListener('contextmenu', onContext));
 
-  const ctx: RobotContext = { renderer, brain, sound, canvas, tracker: null, settings: () => settings };
+  const ctx: RobotContext = {
+    renderer,
+    brain,
+    sound,
+    canvas,
+    tracker: null,
+    settings: () => settings,
+    game: { active: null, onClick: null },
+    cursor: null,
+  };
 
   const init = async () => {
     if (IS_TAURI) {
@@ -211,9 +221,10 @@ export function createRobot(
 
     cleanups.push(setupPointer(ctx), setupShake(ctx), setupFeed(ctx));
     edge = setupEdge(ctx);
-    cleanups.push(setupWalk(ctx, edge));
+    const walk = setupWalk(ctx, edge);
+    cleanups.push(() => walk.dispose(), setupGames(ctx, edge, walk));
     // для отладки через инструменты разработчика: window.mimi.brain.emotion и т.п.
-    if (import.meta.env.DEV) Object.assign(window, { mimi: { brain, renderer, edge, tracker } });
+    if (import.meta.env.DEV) Object.assign(window, { mimi: { brain, renderer, edge, tracker, ctx } });
     audio = setupAudio(ctx);
     cleanups.push(
       () => edge?.dispose(),

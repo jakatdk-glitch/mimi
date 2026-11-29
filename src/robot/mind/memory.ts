@@ -44,7 +44,11 @@ export type MemoryKind =
   | 'monitor'
   | 'offline'
   | 'photo'
-  | 'bin';
+  | 'bin'
+  /** зима: слепил часть снеговика, снеговик растаял, встретили Новый год */
+  | 'snowman'
+  | 'melt'
+  | 'newYear';
 
 export interface FindNote {
   id: string;

@@ -2,7 +2,7 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
   "description": "Права для окна робота и окна настроек",
-  "windows": ["main", "settings", "ball", "bubble", "twin"],
+  "windows": ["main", "settings", "ball", "bubble", "twin", "decor"],
   "permissions": [
     "core:default",
     "core:window:allow-start-dragging",

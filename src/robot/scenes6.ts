@@ -1,9 +1,10 @@
 // Шестая волна сценок: настоящее небо.
 // moon — ночью смотрит на луну в её сегодняшней фазе; meteors — звездопад и желание.
+// Зима: sculpt — лепит снеговика сбоку от себя; countdown — отсчёт 10…1 перед Новым годом.
 
-import { clamp01, hold, ramp, smooth } from './anim';
+import { backOut, clamp01, hold, ramp, smooth } from './anim';
 import type { SceneName } from './emotions';
-import { TAU, drawMoon, popText, star } from './sceneKit';
+import { CX, CY, TAU, drawMoon, popText, star } from './sceneKit';
 import type { Scene } from './scenes';
 import { moonLight, moonPhase } from './mind/sky';
 
@@ -22,7 +23,74 @@ const METEORS = [
 ];
 const METEOR_FLIGHT = 0.75;
 
+/** линия пола, как FLOOR_Y у рендерера (импорт отсюда был бы кольцевым) */
+const FLOOR_Y = 284;
+/** когда хлопает ручками по снегу */
+const PATS = [0.45, 1.15, 1.85, 2.55];
+
 export const WAVE6: Partial<Record<SceneName, Scene>> = {
+  // ---------------- лепит снеговика (variant: -1 — снеговик слева, 1 — справа) ----------------
+  sculpt: {
+    duration: 3.6,
+    cues: [...PATS.map((t) => ({ t, sound: 'pip' as const })), { t: 3.1, sound: 'pop' as const }],
+    overlay: (t, _seed, data) => {
+      const side = data.variant === -1 ? -1 : 1;
+      const w = hold(t, 0, 0.3, 3.2, 3.6);
+      const pat = Math.max(0, Math.sin(t * 9));
+      return {
+        w,
+        gaze: { x: 28 * side, y: 14 },
+        still: 0.7,
+        follow: 0,
+        eyes: { smile: 0.55 },
+        mouth: { kind: t > 3 ? 'w' : 'smile', amount: 0.7 },
+        body: {
+          lean: 0.08 * side * w,
+          headTilt: 0.06 * side * w,
+          y: -2 * pat * w,
+          armL: (side < 0 ? 0.9 * pat : 0.3) * w,
+          armR: (side > 0 ? 0.9 * pat : 0.3) * w,
+        },
+      };
+    },
+    world(c, s) {
+      const side = s.data.variant === -1 ? -1 : 1;
+      const x0 = 150 + side * 84;
+      c.fillStyle = '#ffffff';
+      // после каждого хлопка разлетаются снежинки
+      for (const p of PATS) {
+        const u = (s.t - p) / 0.6;
+        if (u < 0 || u > 1) continue;
+        for (let i = 0; i < 9; i++) {
+          const a = -Math.PI / 2 + (i - 4) * 0.36;
+          const r = 8 + 36 * u;
+          c.globalAlpha = 1 - u;
+          c.beginPath();
+          c.arc(x0 + Math.cos(a) * r, FLOOR_Y - 46 + Math.sin(a) * r + 22 * u * u, 2.8 + 1.4 * (i % 2), 0, TAU);
+          c.fill();
+        }
+      }
+      c.globalAlpha = 1;
+    },
+  },
+
+  // ---------------- отсчёт 10…1 перед Новым годом ----------------
+  countdown: {
+    duration: 10,
+    next: 'newyear',
+    cues: Array.from({ length: 10 }, (_, i) => ({ t: i, sound: 'tick' as const })),
+    hideEyes: (t) => hold(t, 0, 0.2, 9.85, 10),
+    overlay: () => ({ still: 1, follow: 0 }),
+    screen(c, s) {
+      const n = 10 - Math.floor(s.t);
+      if (n < 1) return;
+      const u = s.t % 1;
+      // каждая цифра выпрыгивает и чуть гаснет к концу секунды
+      const pop = backOut(clamp01(u / 0.25)) * (1 - 0.35 * ramp(u, 0.6, 1));
+      popText(c, String(n), CX, CY, pop, s.rgb(1), n === 10 ? 48 : 56);
+    },
+  },
+
   // ---------------- луна ----------------
   moon: {
     duration: 6,

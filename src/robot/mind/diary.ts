@@ -284,6 +284,19 @@ export function composeEntry(log: DayLog, o: EntryOptions): string {
     autumn: ['Сегодня день был равен ночи. Наступает осень.', 'Today day and night were equal. Autumn is coming.'],
   };
   if (sky.season) ev.push({ weight: 4, text: pick([SEASON_LINES[sky.season]]) });
+  // зима
+  if ((c.newYear ?? 0) > 0)
+    ev.push({ weight: 12, text: pick([['Мы встретили Новый год! Я считал секунды, а потом был салют. Кажется, в мою честь. Ну, почти.', 'We saw in the New Year! I counted the seconds, and then there were fireworks. In my honour, I think. Well, almost.']]) });
+  if ((c.melt ?? 0) > 0)
+    ev.push({ weight: 7, text: pick([['Мой снеговик растаял. Грустно, но это значит, что пришла весна. Слеплю нового следующей зимой.', 'My snowman melted. It’s sad, but it means spring is here. I’ll build a new one next winter.']]) });
+  else if ((c.snowman ?? 0) > 0)
+    ev.push({
+      weight: 5,
+      text: pick([
+        ['Лепил снеговика на панели задач. Руки замёрзли, но он того стоит!', 'Built my snowman on the taskbar. My hands got cold, but he’s worth it!'],
+        ['Снеговик растёт: сегодня добавил ему ещё кое-что.', 'My snowman is growing: I added something new today.'],
+      ]),
+    });
   // сигналы снаружи
   if ((c.monitor ?? 0) > 0)
     ev.push({ weight: 8, text: pick([['Появился ещё один экран — целый новый континент! Надо будет его исследовать.', 'Another screen appeared, a whole new continent! I must explore it.']]) });

@@ -655,6 +655,8 @@ export const WAVE2: Partial<Record<SceneName, Scene>> = {
         { at: 1.0, x: 240, y: 50 },
         { at: 1.7, x: 150, y: 20 },
       ];
+      // variant 1 — та самая полночь после отсчёта: салют пышнее
+      if (s.data.variant === 1) shots.push({ at: 0.65, x: 200, y: 26 }, { at: 1.35, x: 96, y: 30 }, { at: 2.1, x: 40, y: 24 }, { at: 2.5, x: 262, y: 70 });
       shots.forEach((sh, k) => {
         const tt = s.t - sh.at;
         if (tt < 0 || tt > 1.4) return;

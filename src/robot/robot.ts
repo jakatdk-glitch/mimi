@@ -16,6 +16,8 @@ import { setupGames } from './games';
 import { setupLife, type LifeControl } from './life';
 import { setupPranks } from './life/pranks';
 import { setupTwin } from './life/twin';
+import { setupWinter } from './life/winter';
+import { winterSeason } from '../decor/state';
 import { Bond } from './life/bond';
 import { Habits } from './life/habits';
 import { setupSpeech } from './speech/speech';
@@ -314,7 +316,7 @@ export function createRobot(
     if (IS_TAURI) cleanups.push(await watchCall(speech));
     life = setupLife(ctx);
     const mind = setupMind(ctx, walk);
-    cleanups.push(() => mind.dispose(), setupPranks(ctx, walk), setupTwin(ctx, walk, edge));
+    cleanups.push(() => mind.dispose(), setupPranks(ctx, walk), setupTwin(ctx, walk, edge), setupWinter(ctx, walk, edge));
     cleanups.push(() => walk.dispose(), setupGames(ctx, edge, walk), () => life?.dispose());
     // для отладки через инструменты разработчика: window.mimi.brain.emotion и т.п.
     if (import.meta.env.DEV) Object.assign(window, { mimi: { brain, renderer, edge, tracker, ctx, walk } });
@@ -440,8 +442,8 @@ export function createRobot(
     }
     // «по сезону»: аксессуар меняется сам, когда наступает праздник
     if (settings.accessory === 'auto') renderer.setAccessory(seasonalAccessory(d, settings.birthday, isMimiBirthday(temperament, d)));
-    // зима: иногда идёт снег
-    const winter = (m === 12 && day >= 10) || (m === 1 && day <= 10);
+    // зима (декабрь–февраль): иногда идёт снег, от снегопадов растёт сугроб у снеговика
+    const winter = winterSeason(d) !== null;
     if (winter && brain.emotion === 'idle' && Math.random() < 1 / 30) brain.scene('snow');
   };
   const timeTimer = window.setInterval(checkTime, 20_000);

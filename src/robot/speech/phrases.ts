@@ -83,7 +83,12 @@ export type Topic =
   | 'offline'
   | 'online'
   | 'photo'
-  | 'binEmpty';
+  | 'binEmpty'
+  | 'snowmanStart'
+  | 'snowman'
+  | 'snowmanDone'
+  | 'snowmanMelt'
+  | 'newYear';
 
 const G: Record<string, Lines> = {
   // общие кусочки
@@ -400,6 +405,28 @@ G.photo = {
 G.binEmpty = {
   ru: ['Пока-пока, файлы!', 'Корзина опустела... Брр', 'Всё ушло навсегда. Бр-р-р'],
   en: ['Bye-bye, files!', 'The bin is empty... Brr', 'Gone forever. Brrr'],
+};
+
+// зима: снеговик по частям и Новый год
+G.snowmanStart = {
+  ru: ['Слеплю снеговика! Вот первый ком', 'Зима! Буду лепить снеговика', 'Снега навалило — начинаю снеговика!'],
+  en: ['I’ll build a snowman! Here’s the first ball', 'Winter! Snowman time', 'So much snow, starting a snowman!'],
+};
+G.snowman = {
+  ru: ['Снеговик растёт!', 'Ещё немножко — и будет красавец', 'Готово на сегодня. Завтра продолжу!'],
+  en: ['The snowman is growing!', 'A bit more and he’ll be handsome', 'Done for today. More tomorrow!'],
+};
+G.snowmanDone = {
+  ru: ['Готово! Знакомься — снеговик!', 'Шляпа, шарф, руки... Он готов!', 'Мой снеговик готов! Правда, красавец?'],
+  en: ['Done! Meet my snowman!', 'Hat, scarf, arms... He’s ready!', 'My snowman is finished! Isn’t he handsome?'],
+};
+G.snowmanMelt = {
+  ru: ['Снеговик растаял... Значит, весна!', 'Пока, снеговик! До следующей зимы', 'Растаял... Зато весна пришла'],
+  en: ['The snowman melted... Spring is here!', 'Bye, snowman! See you next winter', 'Melted... But spring has come'],
+};
+G.newYear = {
+  ru: ['С Новым годом!', 'С Новым {item} годом!', 'Ура! Новый год!'],
+  en: ['Happy New Year!', 'Happy {item}!', 'Hooray! A new year!'],
 };
 
 // открытие: текст догадки приходит готовым

@@ -52,12 +52,15 @@ pub(crate) fn toggle_main_window(app: &AppHandle) {
         if w.is_visible().unwrap_or(true) {
             // сначала робот машет ручкой, потом прячется
             let _ = app.emit_to("main", "farewell", ());
+            let app = app.clone();
             std::thread::spawn(move || {
                 std::thread::sleep(FAREWELL);
                 let _ = w.hide();
+                show_decor_window(&app, false);
             });
         } else {
             let _ = w.show();
+            show_decor_window(app, true);
             let _ = app.emit_to("main", "hello", ());
         }
     }
@@ -180,6 +183,60 @@ async fn close_twin(app: AppHandle) -> Result<(), String> {
     Ok(())
 }
 
+/// Уголок Mimi на панели задач (снеговик): прозрачное окно, сквозь которое проходят клики.
+/// Стоит на месте, пока робот гуляет. x, y — левый верхний угол, size — сторона; физические пиксели.
+#[tauri::command]
+async fn open_decor(app: AppHandle, x: i32, y: i32, size: u32) -> Result<(), String> {
+    let w = match app.get_webview_window("decor") {
+        Some(w) => w,
+        None => dev_webview_args(WebviewWindowBuilder::new(&app, "decor", WebviewUrl::App("decor.html".into())))
+            .title("Mimi")
+            .inner_size(300.0, 300.0)
+            .transparent(true)
+            .decorations(false)
+            .always_on_top(true)
+            .skip_taskbar(true)
+            .resizable(false)
+            .shadow(false)
+            .focused(false)
+            .visible(false)
+            .build()
+            .map_err(|e| e.to_string())?,
+    };
+    w.set_size(tauri::PhysicalSize::new(size, size)).map_err(|e| e.to_string())?;
+    w.set_position(tauri::PhysicalPosition::new(x, y)).map_err(|e| e.to_string())?;
+    w.set_ignore_cursor_events(true).map_err(|e| e.to_string())?;
+    show_decor_window(&app, true);
+    Ok(())
+}
+
+/// Показать или спрятать уголок вместе с роботом. Робот всегда остаётся впереди снеговика.
+pub(crate) fn show_decor_window(app: &AppHandle, visible: bool) {
+    let Some(w) = app.get_webview_window("decor") else { return };
+    if !visible {
+        let _ = w.hide();
+        return;
+    }
+    let _ = w.show();
+    // поверх всех окон тот, кого подняли последним: поднимаем робота над уголком
+    if let Some(main) = app.get_webview_window("main") {
+        let _ = main.set_always_on_top(true);
+    }
+}
+
+#[tauri::command]
+async fn show_decor(app: AppHandle, visible: bool) {
+    show_decor_window(&app, visible);
+}
+
+#[tauri::command]
+async fn close_decor(app: AppHandle) -> Result<(), String> {
+    if let Some(w) = app.get_webview_window("decor") {
+        w.destroy().map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
 #[tauri::command]
 async fn close_ball(app: AppHandle) -> Result<(), String> {
     if let Some(w) = app.get_webview_window("ball") {
@@ -225,6 +282,9 @@ pub fn run() {
             open_bubble,
             open_twin,
             close_twin,
+            open_decor,
+            show_decor,
+            close_decor,
             mouse_down,
             set_audio_enabled,
             tray::sync_tray,

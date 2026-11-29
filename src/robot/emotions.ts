@@ -91,7 +91,9 @@ export type SceneName =
   | 'telescope'
   | 'rocket'
   | 'moon'
-  | 'meteors';
+  | 'meteors'
+  | 'sculpt'
+  | 'countdown';
 
 export const SCENES_LABELS: Record<SceneName, string> = {
   explosion: 'Взрыв',
@@ -137,6 +139,8 @@ export const SCENES_LABELS: Record<SceneName, string> = {
   rocket: 'Запуск ракеты',
   moon: 'Луна',
   meteors: 'Звездопад',
+  sculpt: 'Лепит снеговика',
+  countdown: 'Отсчёт до Нового года',
 };
 
 export const SCENE_NAMES = Object.keys(SCENES_LABELS) as SceneName[];

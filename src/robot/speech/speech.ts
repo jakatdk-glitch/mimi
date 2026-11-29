@@ -91,6 +91,11 @@ const KIND: Record<Topic, Kind> = {
   online: 'minor',
   photo: 'major',
   binEmpty: 'minor',
+  snowmanStart: 'major',
+  snowman: 'minor',
+  snowmanDone: 'major',
+  snowmanMelt: 'major',
+  newYear: 'script',
 };
 
 /** голос под текст: характер писков по теме */
@@ -158,6 +163,11 @@ const VOICE: Partial<Record<Topic, string>> = {
   online: 'yay',
   photo: 'surprised',
   binEmpty: 'scared',
+  snowmanStart: 'yay',
+  snowman: 'happy',
+  snowmanDone: 'proud',
+  snowmanMelt: 'sad',
+  newYear: 'yay',
 };
 
 /** что можно сказать в тихом режиме (фокус, кино) */

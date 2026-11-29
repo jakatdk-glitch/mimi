@@ -14,6 +14,7 @@ import { favorites, forgetHabits, type HabitAction } from '../robot/life/habits'
 import { composeEntry, formatDate } from '../robot/mind/diary';
 import { loadDiary, loadToday } from '../robot/mind/memory';
 import { ageDays, describe, readTemperament } from '../robot/mind/temperament';
+import { computeBeliefs, describeBeliefs } from '../robot/mind/beliefs';
 import type { FocusState } from '../robot/life/focus';
 import { ACCESSORIES, SHELLS, SHELL_NAMES, type Accessory, type AccessoryChoice, type ShellName } from '../robot/skins';
 import { soundNames } from '../robot/sound';
@@ -290,6 +291,23 @@ function Character() {
   );
 }
 
+function Thoughts() {
+  const [b] = useState(() => computeBeliefs([...loadDiary(), loadToday()]));
+  const lines = describeBeliefs(b);
+  return (
+    <div className="row">
+      <span className="row-label">
+        {tr('Что Mimi думает о тебе', 'What Mimi thinks of you')}
+        <small>
+          {lines.length
+            ? lines.join('; ')
+            : tr('пока присматривается — нужно ещё несколько дней вместе', 'still getting to know you; a few more days together')}
+        </small>
+      </span>
+    </div>
+  );
+}
+
 function Diary() {
   const [open, setOpen] = useState(false);
   const [now, setNow] = useState(0);
@@ -539,6 +557,7 @@ export default function SettingsApp() {
         <Friendship />
         <Finds />
         <Learned />
+        <Thoughts />
         <Diary />
         <Pomodoro s={s} set={set} />
       </section>

@@ -79,6 +79,9 @@ export function setupEdge(ctx: RobotContext): EdgeControl {
   let fallSeq = 0;
   /** ждём ответа, есть ли под ногами окно */
   let fallPending = false;
+  /** когда в последний раз падал с окна и опустил ли его на место человек — для благодарности */
+  let lastFallAt = -Infinity;
+  let userDrop = false;
 
   const refreshMonitors = async () => {
     try {
@@ -205,6 +208,14 @@ export function setupEdge(ctx: RobotContext): EdgeControl {
     }
     if (seq === fallSeq) fallPending = false;
     if (seq !== fallSeq || disposed || dragging) return;
+    // человек поставил его на окно вскоре после падения — это помощь
+    const helped = userDrop && target !== null && performance.now() - lastFallAt < 60_000;
+    userDrop = false;
+    const thank = () => {
+      if (!helped) return;
+      lastFallAt = -Infinity;
+      ctx.memory.note('rescued');
+    };
 
     let y = tracker.y;
     if (y >= floor - 1) {
@@ -212,6 +223,7 @@ export function setupEdge(ctx: RobotContext): EdgeControl {
         setPerch(target, x);
         savePosition();
         checkEdge();
+        thank();
       });
       return;
     }
@@ -252,6 +264,7 @@ export function setupEdge(ctx: RobotContext): EdgeControl {
           setPerch(target, x);
           savePosition();
           checkEdge();
+          thank();
           return;
         }
       }
@@ -282,6 +295,7 @@ export function setupEdge(ctx: RobotContext): EdgeControl {
     if (performance.now() - dragStart > 1000) brain.react('relaxed');
     await refreshMonitors();
     savePosition();
+    userDrop = true;
     if (ctx.settings().gravity) void fall();
     else checkEdge();
   };
@@ -296,6 +310,7 @@ export function setupEdge(ctx: RobotContext): EdgeControl {
       fallPending = false;
       stopFall();
       if (perch) setPerch(null);
+      ctx.memory.note('pickedUp');
       brain.react('startled');
       brain.setCondition('carry', 'scared', 0.6);
       clearTimeout(carryTimer);
@@ -333,6 +348,7 @@ export function setupEdge(ctx: RobotContext): EdgeControl {
       if (speed > 3200) {
         brain.trigger('scared', 1200);
         ctx.memory.note('fall');
+        lastFallAt = performance.now();
         renderer.setBalance(0);
         void fall();
         return;
@@ -361,6 +377,7 @@ export function setupEdge(ctx: RobotContext): EdgeControl {
       if (!perch || dragging) return;
       perch = null;
       ctx.memory.note('fall');
+      lastFallAt = performance.now();
       brain.react('startled');
       void fall();
     }),

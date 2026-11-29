@@ -15,6 +15,7 @@ import { noise } from './anim';
 import { SCENES, type Scene, type SceneCtx, type SceneData, type SceneSound } from './scenes';
 import { BeatClock, Choreographer, NEUTRAL_POSE, type DancePose } from './dance';
 import { star } from './sceneKit';
+import { drawFind } from './scenes4';
 import { SHELLS, drawAccessory, type Accessory, type Shell, type ShellName } from './skins';
 import {
   BEHAVIORS,
@@ -54,8 +55,8 @@ export interface HandsPose {
   armR: number;
   /** ручки сжаты в кулачки */
   fists: boolean;
-  /** в какой ручке видна звёздочка (0..1 — насколько она проявилась) */
-  item: { side: Side; amount: number } | null;
+  /** в какой ручке видна звёздочка (0..1 — насколько она проявилась); find — показать находку вместо звёздочки */
+  item: { side: Side; amount: number; find?: string } | null;
 }
 
 class Spring {
@@ -1097,8 +1098,12 @@ export class RobotRenderer {
     c.shadowColor = `rgba(${r},${g},${b},0.9)`;
     c.shadowBlur = 14;
     c.fillStyle = `rgba(${r},${g},${b},${shown})`;
-    star(c, 0, 0, 20 * shown);
-    c.fill();
+    const find = this.hands?.item?.find;
+    if (find) drawFind(c, find, 0, 0, 16 * shown, `rgba(${r},${g},${b},${shown})`);
+    else {
+      star(c, 0, 0, 20 * shown);
+      c.fill();
+    }
     c.restore();
   }
 

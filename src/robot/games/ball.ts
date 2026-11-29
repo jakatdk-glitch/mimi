@@ -37,7 +37,10 @@ export function playBall({ ctx, edge, walk, done }: GameEnv): GameHandle {
       ball = payload;
       // вы взяли мячик — робот снова полон сил
       if (payload.held) {
-        if (kicks >= KICKS_BEFORE_REST) brain.setCondition('game', 'happy', 0.6);
+        if (kicks >= KICKS_BEFORE_REST) {
+          brain.setCondition('game', 'happy', 0.6);
+          ctx.memory.note('ballHelp');
+        }
         kicks = 0;
         lastTouch = performance.now();
         if (!wasHeld) {

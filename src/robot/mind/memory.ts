@@ -16,7 +16,13 @@ export type MemoryKind =
   | 'focus'
   | 'popcorn'
   | 'ballKick'
-  | 'welcome';
+  | 'welcome'
+  /** вы вернули его на окно вскоре после падения */
+  | 'rescued'
+  /** вы бросили мячик, когда он выдохся */
+  | 'ballHelp'
+  /** его подняли мышью */
+  | 'pickedUp';
 
 export interface FindNote {
   id: string;
@@ -46,6 +52,8 @@ export interface DayLog {
   moodN: number;
   /** самое долгое отсутствие днём, минут */
   longestAway: number;
+  /** когда вы впервые появились за день, минут от полуночи */
+  firstSeen?: number;
 }
 
 const DAY_KEY = 'mimi.day';
@@ -96,6 +104,7 @@ const eventful = (d: DayLog) => d.together > 0 || Object.keys(d.counts).length >
 export class DayMemory {
   private day: DayLog = loadToday();
   private dirty = false;
+  private listeners = new Set<(kind: MemoryKind, data?: unknown) => void>();
   /** вчерашний день только что ушёл в дневник — можно похвастаться */
   private newPage = false;
   private timer = window.setInterval(() => this.flush(), 15_000);
@@ -131,16 +140,27 @@ export class DayMemory {
     return this.day;
   }
 
-  note(kind: MemoryKind, n = 1) {
+  /** подписка на события (для «разума»: эмоции с причинами, благодарность) */
+  onEvent(fn: (kind: MemoryKind, data?: unknown) => void) {
+    this.listeners.add(fn);
+    return () => void this.listeners.delete(fn);
+  }
+
+  private emit(kind: MemoryKind, data?: unknown) {
+    for (const fn of this.listeners) fn(kind, data);
+  }
+
+  note(kind: MemoryKind, n = 1, data?: unknown) {
     this.rollover();
     this.day.counts[kind] = (this.day.counts[kind] ?? 0) + n;
     this.dirty = true;
+    this.emit(kind, data);
   }
 
   find(f: FindNote) {
     this.rollover();
     this.day.finds.push(f);
-    this.note('find');
+    this.note('find', 1, f);
   }
 
   game(g: GameNote) {
@@ -153,6 +173,10 @@ export class DayMemory {
   tick(active: boolean, mood: number, awayMin: number) {
     this.rollover();
     if (active) this.day.together += 0.5;
+    if (active && this.day.firstSeen === undefined) {
+      const d = new Date();
+      this.day.firstSeen = d.getHours() * 60 + d.getMinutes();
+    }
     const h = new Date().getHours();
     if (active && (h >= 23 || h < 4)) this.day.lateNight = true;
     this.day.moodSum += mood;

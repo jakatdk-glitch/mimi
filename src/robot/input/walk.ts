@@ -19,6 +19,8 @@ export type WalkAction = 'stroll' | 'climb' | 'hop' | 'peek';
 export interface WalkControl {
   /** выполнить действие сейчас; true — получилось */
   run(action: WalkAction): Promise<boolean>;
+  /** подойти по своей опоре к точке экрана x (физ. пиксели), остановившись в gap от неё */
+  approach(x: number, gap: number): Promise<boolean>;
   dispose(): void;
 }
 
@@ -33,7 +35,7 @@ const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
  */
 export function setupWalk(ctx: RobotContext, edge: EdgeControl): WalkControl {
   const { tracker, brain, renderer } = ctx;
-  if (!tracker) return { run: async () => false, dispose() {} };
+  if (!tracker) return { run: async () => false, approach: async () => false, dispose() {} };
 
   let timer = 0;
   let raf = 0;
@@ -300,8 +302,28 @@ export function setupWalk(ctx: RobotContext, edge: EdgeControl): WalkControl {
 
   if (import.meta.env.DEV) Object.assign(window, { mimiWalk: run });
 
+  const approach = async (x: number, gap: number) => {
+    const sf = edge.surface();
+    if (busy || !sf || !edge.settled) return false;
+    busy = true;
+    try {
+      const { min, max } = range(sf.left, sf.right);
+      if (max <= min) return false;
+      const half = (BASE / 2) * k();
+      const center = tracker.x + half;
+      const side = Math.sign(x - center) || 1;
+      const target = clamp(x - side * gap - half, min, max);
+      if (Math.abs(target - tracker.x) < 6) return true;
+      return await walkTo(target);
+    } finally {
+      busy = false;
+      renderer.setWalk(0);
+    }
+  };
+
   return {
     run,
+    approach,
     dispose() {
       disposed = true;
       clearTimeout(timer);

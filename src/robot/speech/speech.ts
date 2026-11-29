@@ -43,6 +43,16 @@ const KIND: Record<Topic, Kind> = {
   idle: 'ambient',
   mimiBirthday: 'major',
   diary: 'minor',
+  forgive: 'major',
+  thanks: 'major',
+  thanksBall: 'minor',
+  wary: 'minor',
+  showFind: 'major',
+  early: 'major',
+  late: 'major',
+  expected: 'major',
+  restHint: 'major',
+  invitePlay: 'major',
 };
 
 /** голос под текст: характер писков по теме */
@@ -65,6 +75,16 @@ const VOICE: Partial<Record<Topic, string>> = {
   welcomeLong: 'greeting',
   welcome: 'greeting',
   mimiBirthday: 'yay',
+  forgive: 'relaxed',
+  thanks: 'love',
+  thanksBall: 'yay',
+  wary: 'scared',
+  showFind: 'yay',
+  early: 'surprised',
+  late: 'greeting',
+  expected: 'greeting',
+  restHint: 'curious',
+  invitePlay: 'curious',
 };
 
 /** что можно сказать в тихом режиме (фокус, кино) */

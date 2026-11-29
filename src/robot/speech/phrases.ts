@@ -35,7 +35,17 @@ export type Topic =
   | 'angry'
   | 'idle'
   | 'mimiBirthday'
-  | 'diary';
+  | 'diary'
+  | 'forgive'
+  | 'thanks'
+  | 'thanksBall'
+  | 'wary'
+  | 'showFind'
+  | 'early'
+  | 'late'
+  | 'expected'
+  | 'restHint'
+  | 'invitePlay';
 
 const G: Record<string, Lines> = {
   // общие кусочки
@@ -153,6 +163,48 @@ G.mimiBirthday = {
 G.diary = {
   ru: ['Записал вчерашний день в дневник', 'В дневнике новая страничка', 'Я веду дневник. Загляни в настройки'],
   en: ['I wrote yesterday down in my diary', 'A new page in my diary', 'I keep a diary. Peek in the settings'],
+};
+
+// эмоции с причинами и то, что Mimi знает о тебе
+G.forgive = {
+  ru: ['Ладно, я больше не сержусь', 'Мир?', 'Мррр... прощаю', 'Так-то лучше'],
+  en: ['Okay, I’m not mad anymore', 'Truce?', 'Purr... forgiven', 'That’s better'],
+};
+G.thanks = {
+  ru: ['Спасибо! Без тебя я бы так и лежал внизу', 'Ура, снова наверху! Спасибо!', 'Ты меня выручаешь!'],
+  en: ['Thanks! I’d still be down there without you', 'Yay, back on top! Thank you!', 'You saved me!'],
+};
+G.thanksBall = {
+  ru: ['О, мячик! Спасибо!', 'Ты бросаешь — я ловлю!', 'Второе дыхание!'],
+  en: ['Oh, the ball! Thanks!', 'You throw, I catch!', 'Second wind!'],
+};
+G.wary = {
+  ru: ['Только не тряси!', 'Осторожно... я помню', 'Эй, аккуратнее, ладно?'],
+  en: ['Just don’t shake me!', 'Careful... I remember', 'Hey, gently, okay?'],
+};
+G.showFind = {
+  ru: ['Смотри, что я нашёл: {item}!', 'Гляди! {Item}!', 'Хотел показать: {item}'],
+  en: ['Look what I found: a {item}!', 'Look! A {item}!', 'Wanted to show you: a {item}'],
+};
+G.early = {
+  ru: ['Ого, ты сегодня рано!', 'Так рано? Я ещё не проснулся... шучу!', 'Раньше обычного! Что-то важное?'],
+  en: ['Whoa, you’re early today!', 'So early? I’m not even awake... kidding!', 'Earlier than usual! Something important?'],
+};
+G.late = {
+  ru: ['Сегодня ты позже обычного. Я уже заждался!', 'А вот и ты! Я ждал', 'Поздновато сегодня, но я рад!'],
+  en: ['Later than usual today. I was waiting!', 'There you are! I was waiting', 'A bit late today, but I’m glad!'],
+};
+G.expected = {
+  ru: ['Я знал, что ты придёшь!', 'Как по часам!', 'Точно вовремя — я ждал'],
+  en: ['I knew you’d come!', 'Like clockwork!', 'Right on time, I was waiting'],
+};
+G.restHint = {
+  ru: ['Уже {count} ч без перерыва. Потянемся?', 'Может, передышку? Глазам тоже нужен отдых', 'Долго работаем. Попьём водички?'],
+  en: ['{count} h without a break. Stretch?', 'Maybe a breather? Your eyes need rest too', 'Long session. Water break?'],
+};
+G.invitePlay = {
+  ru: ['Сыграем? Кликни меня!', 'Скучно... поиграем? Кликни!', 'Угадай руку? Кликни, если да'],
+  en: ['Play with me? Click me!', 'Bored... let’s play? Click!', 'Guess the hand? Click if yes'],
 };
 
 /** реплики с характером: используются, если черта выражена ярко */

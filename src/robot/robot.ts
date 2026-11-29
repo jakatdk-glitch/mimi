@@ -18,6 +18,7 @@ import { Bond } from './life/bond';
 import { Habits } from './life/habits';
 import { setupSpeech } from './speech/speech';
 import { DayMemory } from './mind/memory';
+import { setupMind } from './mind/mind';
 import { isMimiBirthday, loadTemperament } from './mind/temperament';
 import { setPhraseTemperament } from './speech/phrases';
 import { seasonalAccessory } from './skins';
@@ -303,6 +304,8 @@ export function createRobot(
     ctx.say = (topic, data) => speech.say(topic, data);
     cleanups.push(() => speech.dispose());
     life = setupLife(ctx);
+    const mind = setupMind(ctx, walk);
+    cleanups.push(() => mind.dispose());
     cleanups.push(() => walk.dispose(), setupGames(ctx, edge, walk), () => life?.dispose());
     // для отладки через инструменты разработчика: window.mimi.brain.emotion и т.п.
     if (import.meta.env.DEV) Object.assign(window, { mimi: { brain, renderer, edge, tracker, ctx } });

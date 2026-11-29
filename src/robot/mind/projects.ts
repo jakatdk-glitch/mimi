@@ -33,6 +33,8 @@ export interface ProjectState {
   current: ProjectId | null;
   /** сделано сеансов по текущему */
   progress: number;
+  /** уже объявил, что начинает текущий проект */
+  started?: boolean;
   /** построено, с датами */
   built: { id: ProjectId; date: string }[];
 }

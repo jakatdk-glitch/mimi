@@ -1141,7 +1141,7 @@ export class RobotRenderer {
     c.shadowBlur = 14;
     c.fillStyle = `rgba(${r},${g},${b},${shown})`;
     const find = this.hands?.item?.find;
-    if (find) drawFind(c, find, 0, 0, 16 * shown, `rgba(${r},${g},${b},${shown})`);
+    if (find) drawFind(c, find, 0, 0, 22 * shown, `rgba(${r},${g},${b},${shown})`);
     else {
       star(c, 0, 0, 20 * shown);
       c.fill();

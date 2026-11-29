@@ -22,7 +22,6 @@ export const projectName = (id: ProjectId, acc = false) =>
  */
 export class Workshop {
   private state = loadProjects();
-  private announced = false;
 
   constructor(private ctx: RobotContext) {
     // всё построено, а сохранённый current устарел — поправим
@@ -56,8 +55,9 @@ export class Workshop {
     if (!id) return;
     const { ctx } = this;
     const missing = missingParts(id);
-    if (!this.announced && this.state.progress === 0) {
-      this.announced = true;
+    if (!this.state.started) {
+      this.state.started = true;
+      saveProjects(this.state);
       ctx.say('projectStart', { item: projectName(id, true) });
       return;
     }
@@ -82,7 +82,7 @@ export class Workshop {
     this.state.built.push({ id, date });
     this.state.current = nextProject(this.state);
     this.state.progress = 0;
-    this.announced = false;
+    this.state.started = false;
     saveProjects(this.state);
     ctx.memory.built(id);
     ctx.bond.add(1);

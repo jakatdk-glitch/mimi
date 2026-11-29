@@ -72,6 +72,8 @@ export class Brain {
   sleepFactor = 1;
   /** тихий режим (фокус, кино): никаких своих мыслей и сценок, кроме разрешённых */
   quiet = false;
+  /** характер выбирает своё занятие вместо обычных мыслей; true — выбрал */
+  idleChooser: (() => boolean) | null = null;
 
   private transients: Transient[] = [];
   private conditions = new Map<string, { emotion: EmotionName; intensity: number }>();
@@ -228,6 +230,7 @@ export class Brain {
     // настроение влияет на то, чем робот занят, пока ничего не происходит
     if (this.current === 'idle' && !this.quiet && now >= this.nextIdleThought) {
       this.nextIdleThought = now + rand(10_000, 24_000);
+      if (this.idleChooser?.()) return;
       const r = Math.random();
       // робот развлекает себя сам: муха, пинг-понг, чих
       const amuse = () => this.scene(AMBIENT[Math.floor(Math.random() * AMBIENT.length)]);

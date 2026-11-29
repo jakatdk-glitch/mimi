@@ -14,7 +14,7 @@ const START: EmotionName[] = ['idle', 'happy', 'proud', 'scared'];
 /** что не прерывает уже начатую прогулку (огляделся по дороге) */
 const KEEP: EmotionName[] = [...START, 'curious'];
 
-export type WalkAction = 'stroll' | 'climb' | 'hop';
+export type WalkAction = 'stroll' | 'climb' | 'hop' | 'peek';
 
 export interface WalkControl {
   /** выполнить действие сейчас; true — получилось */
@@ -215,6 +215,32 @@ export function setupWalk(ctx: RobotContext, edge: EdgeControl): WalkControl {
     return true;
   };
 
+  /** заглянуть: с заголовка — внутрь окна, с пола — подойти под активное окно и посмотреть на него */
+  const peek = async (sf: Surface) => {
+    const { min, max } = range(sf.left, sf.right);
+    if (max <= min) return false;
+    let tx = clamp(tracker.x + rand(-160, 160) * k(), min, max);
+    let look = { x: 150, y: 520 };
+    if (!sf.perch) {
+      let r: WinRect | null = null;
+      try {
+        r = await invoke<WinRect | null>('foreground_window');
+      } catch {
+        r = null;
+      }
+      if (!r) return false;
+      tx = clamp(r.x + r.w / 2 - (BASE / 2) * k(), min, max);
+      look = { x: (r.x + r.w / 2 - tx) / k(), y: (r.y + r.h / 2 - (sf.y - FLOOR_Y * k())) / k() };
+    }
+    if (!(await walkTo(tx))) return false;
+    // наклонился и рассматривает
+    renderer.setLookAt(look);
+    brain.trigger('curious', 2200);
+    const ok = await pause(2.2);
+    renderer.setLookAt(null);
+    return ok;
+  };
+
   const run = async (action: WalkAction) => {
     const sf = edge.surface();
     if (busy || !sf || !edge.settled) return false;
@@ -222,6 +248,7 @@ export function setupWalk(ctx: RobotContext, edge: EdgeControl): WalkControl {
     try {
       if (action === 'stroll') return await stroll(sf);
       if (action === 'climb') return await climb(sf);
+      if (action === 'peek') return await peek(sf);
       return await hopDown(sf);
     } finally {
       busy = false;
@@ -235,9 +262,12 @@ export function setupWalk(ctx: RobotContext, edge: EdgeControl): WalkControl {
     if (!busy && !ctx.game.active && !brain.quiet && sf && edge.settled && START.includes(brain.emotion) && allowed() && !brain.asleep) {
       const r = Math.random();
       if (sf.perch) {
-        if (r < 0.45) await run('stroll');
-        else if (r < 0.75) await run('hop');
-      } else if (r < 0.4) {
+        if (r < 0.4) await run('stroll');
+        else if (r < 0.65) await run('hop');
+        else if (r < 0.8) await run('peek');
+      } else if (r < 0.15) {
+        await run('peek');
+      } else if (r < 0.45) {
         await run('climb');
         // забраться некуда — просто прогуляться
         if (!edge.surface()?.perch) await run('stroll');

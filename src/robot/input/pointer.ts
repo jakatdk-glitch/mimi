@@ -113,6 +113,7 @@ export function setupPointer(ctx: RobotContext): () => void {
   const startPet = () => {
     petting = true;
     ctx.bond.add(0.5);
+    ctx.nudge('petted');
     petStart = performance.now();
     brain.trigger('love', 3000);
     brain.adjustMood(0.08);

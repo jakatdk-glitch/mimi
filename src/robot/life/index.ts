@@ -1,6 +1,7 @@
 import type { RobotContext } from '../types';
 import { setupActivity } from './activity';
 import { setupFocus, type FocusControl } from './focus';
+import { setupPersonality } from './personality';
 import { setupRoutine } from './routine';
 
 export interface LifeControl {
@@ -11,7 +12,9 @@ export interface LifeControl {
 /** Характер: распорядок дня, помидорка, реакции на то, чем вы заняты. */
 export function setupLife(ctx: RobotContext): LifeControl {
   const focus = setupFocus(ctx);
-  const cleanups = [setupRoutine(ctx), setupActivity(ctx), () => focus.dispose()];
+  const personality = setupPersonality(ctx);
+  ctx.nudge = (kind) => personality.nudge(kind);
+  const cleanups = [setupRoutine(ctx), setupActivity(ctx), () => focus.dispose(), () => personality.dispose()];
   return {
     focus,
     dispose() {

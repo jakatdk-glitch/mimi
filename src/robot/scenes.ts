@@ -10,6 +10,7 @@ import { backOut, blinkAt, clamp01, hold, hop, noise, pulse, ramp, smooth } from
 import { CX, CY, FACE, TAU, popText, star, tri } from './sceneKit';
 import { WAVE2 } from './scenes2';
 import { WAVE3 } from './scenes3';
+import { WAVE4 } from './scenes4';
 import type { EmotionName, SceneName } from './emotions';
 import { tr } from '../i18n';
 import type { Overlay } from './expressions';
@@ -55,6 +56,10 @@ export interface SceneData {
   levels?: { bass: number; mid: number; treble: number };
   /** надпись (год на Новый год) */
   text?: string;
+  /** что нашёл (сценка find) */
+  item?: string;
+  /** вариант исхода: у tinker 0 — получилось, 1 — сломал */
+  variant?: number;
 }
 
 export interface SceneCtx {
@@ -634,4 +639,4 @@ const WAVE1: Partial<Record<SceneName, Scene>> = {
   },
 };
 
-export const SCENES = { ...WAVE1, ...WAVE2, ...WAVE3 } as Record<SceneName, Scene>;
+export const SCENES = { ...WAVE1, ...WAVE2, ...WAVE3, ...WAVE4 } as Record<SceneName, Scene>;

@@ -76,6 +76,47 @@ pub fn start(app: AppHandle) {
         .expect("не удалось запустить поток слежения за окнами");
 }
 
+#[derive(Clone, Serialize)]
+struct Foreground {
+    /// рамка окна, если это обычное окно (не рабочий стол, не наше)
+    rect: Option<WinRect>,
+    /// "code", "video" или "other" — по имени программы
+    app: &'static str,
+}
+
+/// Следит, на какое окно вы переключились: робот смотрит туда, а рядом с редактором
+/// кода охотнее мастерит. Шлёт `foreground` при смене активного окна.
+pub fn watch_foreground(app: AppHandle) {
+    thread::Builder::new()
+        .name("foreground-watch".into())
+        .spawn(move || {
+            let mut last = 0isize;
+            loop {
+                thread::sleep(Duration::from_millis(400));
+                #[cfg(windows)]
+                let hwnd = {
+                    use windows_sys::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
+                    // SAFETY: функция без аргументов.
+                    unsafe { GetForegroundWindow() as isize }
+                };
+                #[cfg(not(windows))]
+                let hwnd = 0isize;
+                if hwnd == last {
+                    continue;
+                }
+                last = hwnd;
+                // свои окна (робот, настройки, мячик) не в счёт
+                #[cfg(windows)]
+                if !perchable(hwnd) {
+                    continue;
+                }
+                let category = crate::system::window_exe(hwnd).map_or("other", |exe| crate::system::app_category(&exe));
+                let _ = app.emit_to("main", "foreground", Foreground { rect: window_rect(hwnd), app: category });
+            }
+        })
+        .expect("не удалось запустить поток слежения за активным окном");
+}
+
 /// Активное окно, если на него можно забраться (не наше, не рабочий стол, не свёрнуто).
 #[tauri::command]
 pub fn foreground_window() -> Option<WinRect> {

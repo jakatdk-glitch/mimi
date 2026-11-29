@@ -300,6 +300,10 @@ export class RobotRenderer {
   private hands: HandsPose | null = null;
   private handArm = { left: 0, right: 0, fist: 0, item: 0, itemSide: 'left' as Side };
   private lookAt: { x: number; y: number } | null = null;
+  /** равновесие на движущемся окне: -1..1, знак — куда тащат окно */
+  private balance = 0;
+  private balanceTarget = 0;
+
   // внешний вид
   private shell: Shell = SHELLS.white;
   private accessory: Accessory = 'none';
@@ -445,6 +449,11 @@ export class RobotRenderer {
     this.gazeBias = { x, y };
   }
 
+  /** окно под ногами тащат: v -1..1 (знак — направление); сам затухает */
+  setBalance(v: number) {
+    this.balanceTarget = Math.max(-1, Math.min(1, v));
+  }
+
   setShell(name: ShellName) {
     this.shell = SHELLS[name] ?? SHELLS.white;
   }
@@ -553,7 +562,7 @@ export class RobotRenderer {
 
   /** сколько кадров в секунду нужно сейчас: в покое и во сне меньше, чтобы беречь процессор */
   private targetFps() {
-    const busy = this.scene || this.danceAmt > 0 || this.walkAmt > 0 || this.jumpPose !== 0 || this.hands || this.handArm.fist > 0.01 || this.active.some((a) => a.kind !== 'micro') || this.particles.length > 0;
+    const busy = this.scene || this.danceAmt > 0 || this.walkAmt > 0 || this.jumpPose !== 0 || this.balance !== 0 || this.hands || this.handArm.fist > 0.01 || this.active.some((a) => a.kind !== 'micro') || this.particles.length > 0;
     if (busy || this.blink.start >= 0) return 60;
     if (this.emotion === 'sleep') return 15;
     if (this.emotion === 'idle' || this.emotion === 'sleepy') return 30;
@@ -869,6 +878,14 @@ export class RobotRenderer {
     }
     m.armL += this.handArm.left;
     m.armR += this.handArm.right;
+    // балансирует: отклоняется против движения окна и машет ручками
+    const bal = this.balance;
+    if (bal !== 0) {
+      const a = Math.abs(bal);
+      m.lean -= bal * 0.22;
+      m.armL += a * (1.1 + 0.5 * Math.sin(t * 22));
+      m.armR += a * (1.1 + 0.5 * Math.sin(t * 22 + Math.PI));
+    }
     const j = this.jumpPose;
     if (j !== 0) {
       squash += j * 1.6;
@@ -896,6 +913,9 @@ export class RobotRenderer {
     const itemTarget = h?.item && h.item.side === this.handArm.itemSide ? h.item.amount : 0;
     this.handArm.item = approach(this.handArm.item, itemTarget, 10, dt);
     this.jumpPose = approach(this.jumpPose, this.jumpTarget, 18, dt);
+    this.balance = approach(this.balance, this.balanceTarget, 12, dt);
+    this.balanceTarget = approach(this.balanceTarget, 0, 4, dt);
+    if (Math.abs(this.balance) < 0.005 && Math.abs(this.balanceTarget) < 0.005) this.balance = this.balanceTarget = 0;
     if (this.jumpTarget === 0 && Math.abs(this.jumpPose) < 0.005) this.jumpPose = 0;
   }
 

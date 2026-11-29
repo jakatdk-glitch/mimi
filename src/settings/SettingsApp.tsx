@@ -9,6 +9,7 @@ import { IS_TAURI } from '../platform/tauri';
 import { DevPanel, type MetronomeState } from '../robot/DevPanel';
 import { AUDIO_EVENT, loudnessThreshold, type AudioFrame } from '../robot/input/audio';
 import { readBond } from '../robot/life/bond';
+import { FINDS, FIND_IDS, loadCollection } from '../robot/life/finds';
 import type { FocusState } from '../robot/life/focus';
 import { ACCESSORIES, SHELLS, SHELL_NAMES, type Accessory, type AccessoryChoice, type ShellName } from '../robot/skins';
 import { soundNames } from '../robot/sound';
@@ -225,6 +226,47 @@ function Friendship() {
   );
 }
 
+function Finds() {
+  const [col, setCol] = useState(loadCollection);
+  useEffect(() => {
+    // робот пишет находки в общее хранилище — перечитываем изредка
+    const t = window.setInterval(() => setCol(loadCollection()), 5000);
+    return () => clearInterval(t);
+  }, []);
+  const found = FIND_IDS.filter((id) => col.counts[id]);
+  return (
+    <>
+      <div className="row">
+        <span className="row-label">
+          {tr('Находки', 'Finds')}
+          <small>{tr('Mimi иногда что-то находит сам — редкие вещи попадаются редко', 'Mimi sometimes finds things by itself; rare ones turn up rarely')}</small>
+        </span>
+        <span className="row-control">
+          <output>
+            {found.length} / {FIND_IDS.length}
+          </output>
+        </span>
+      </div>
+      <div className="finds">
+        {FIND_IDS.map((id) => {
+          const n = col.counts[id];
+          const d = FINDS[id];
+          return n ? (
+            <span key={id} className={`find ${d.rarity}`} title={tr(d.ru, d.en)}>
+              <span className="find-icon">{d.emoji}</span>
+              {n > 1 && <small>×{n}</small>}
+            </span>
+          ) : (
+            <span key={id} className="find unknown" title={tr('ещё не найдено', 'not found yet')}>
+              ?
+            </span>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
 function Pomodoro({ s, set }: { s: Settings; set: Setter }) {
   const [state, setState] = useState<FocusState>({ phase: 'off', endsAt: 0 });
   const [now, setNow] = useState(Date.now());
@@ -376,6 +418,7 @@ export default function SettingsApp() {
       <section>
         <h2>{tr('Mimi и вы', 'Mimi and you')}</h2>
         <Friendship />
+        <Finds />
         <Pomodoro s={s} set={set} />
       </section>
 

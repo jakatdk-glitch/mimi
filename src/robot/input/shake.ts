@@ -68,6 +68,7 @@ export function setupShake(ctx: RobotContext): () => void {
         then: { emotion: 'confused', ms: 1500 },
       });
       brain.adjustMood(-0.15);
+      ctx.nudge('shaken');
     }
   });
 

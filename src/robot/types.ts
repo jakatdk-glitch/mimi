@@ -29,6 +29,8 @@ export interface RobotContext {
   bond: Bond;
   /** тихий режим по причине (фокус, кино): робот молчит, не гуляет и не танцует */
   setQuiet(reason: string, on: boolean): void;
+  /** событие для характера: поиграли, погладили, потрясли */
+  nudge(kind: 'played' | 'petted' | 'shaken'): void;
   /** клик по роботу вне игры (например, показать, сколько осталось фокуса); true — обработан */
   clickHook: ((x: number, y: number) => boolean) | null;
 }

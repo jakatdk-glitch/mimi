@@ -134,41 +134,70 @@ fn idle_seconds() -> u32 {
     0
 }
 
-/// Активное окно принадлежит браузеру или видеоплееру (по имени программы).
+/// Программы, в которых пишут код: рядом с ними робот достаёт инструменты.
+const CODE_APPS: &[&str] = &[
+    "code.exe", "cursor.exe", "windsurf.exe", "zed.exe", "devenv.exe", "rider64.exe", "idea64.exe",
+    "pycharm64.exe", "webstorm64.exe", "clion64.exe", "goland64.exe", "phpstorm64.exe", "rustrover64.exe",
+    "studio64.exe", "sublime_text.exe", "notepad++.exe", "windowsterminal.exe", "wt.exe",
+];
+
+/// Чем занято активное окно — по имени программы, ничего больше о ней не узнаём.
+pub(crate) fn app_category(exe: &str) -> &'static str {
+    if CODE_APPS.contains(&exe) {
+        "code"
+    } else if VIDEO_APPS.contains(&exe) {
+        "video"
+    } else {
+        "other"
+    }
+}
+
+/// Имя программы окна (например, "code.exe"), в нижнем регистре.
 #[cfg(windows)]
-fn foreground_is_video() -> bool {
+pub(crate) fn window_exe(hwnd: isize) -> Option<String> {
     use windows_sys::Win32::Foundation::CloseHandle;
     use windows_sys::Win32::System::Threading::{
         OpenProcess, QueryFullProcessImageNameW, PROCESS_QUERY_LIMITED_INFORMATION,
     };
-    use windows_sys::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
+    use windows_sys::Win32::UI::WindowsAndMessaging::GetWindowThreadProcessId;
+    if hwnd == 0 {
+        return None;
+    }
     // SAFETY: открываем процесс только на чтение имени, буфер локальный, дескриптор закрываем.
     unsafe {
-        let hwnd = GetForegroundWindow();
-        if hwnd.is_null() {
-            return false;
-        }
         let mut pid = 0u32;
-        GetWindowThreadProcessId(hwnd, &mut pid);
+        GetWindowThreadProcessId(hwnd as _, &mut pid);
         let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
         if process.is_null() {
-            return false;
+            return None;
         }
         let mut buf = [0u16; 512];
         let mut len = buf.len() as u32;
         let ok = QueryFullProcessImageNameW(process, 0, buf.as_mut_ptr(), &mut len);
         CloseHandle(process);
         if ok == 0 {
-            return false;
+            return None;
         }
         let path = String::from_utf16_lossy(&buf[..len as usize]).to_lowercase();
-        let exe = path.rsplit('\\').next().unwrap_or("");
-        VIDEO_APPS.contains(&exe)
+        path.rsplit('\\').next().map(str::to_string)
     }
 }
 
 #[cfg(not(windows))]
+pub(crate) fn window_exe(_hwnd: isize) -> Option<String> {
+    None
+}
+
+/// Активное окно принадлежит браузеру или видеоплееру (по имени программы).
 fn foreground_is_video() -> bool {
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
+        // SAFETY: функция без аргументов.
+        let hwnd = unsafe { GetForegroundWindow() } as isize;
+        window_exe(hwnd).is_some_and(|exe| app_category(&exe) == "video")
+    }
+    #[cfg(not(windows))]
     false
 }
 

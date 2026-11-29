@@ -189,6 +189,7 @@ pub fn run() {
             system::watch_fullscreen(app.handle().clone());
             system::watch_typing(app.handle().clone());
             perch::start(app.handle().clone());
+            perch::watch_foreground(app.handle().clone());
 
             // Alt+F4 по роботу прячет его в трей, а не закрывает приложение.
             if let Some(main) = app.get_webview_window("main") {

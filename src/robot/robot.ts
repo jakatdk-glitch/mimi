@@ -180,6 +180,7 @@ export function createRobot(
       apply(settings, settings);
     },
     clickHook: null,
+    nudge: () => {},
   };
 
   const init = async () => {

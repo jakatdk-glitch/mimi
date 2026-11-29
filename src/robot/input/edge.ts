@@ -71,6 +71,10 @@ export function setupEdge(ctx: RobotContext): EdgeControl {
   let perch: WinRect | null = null;
   /** где робот стоит на окне: левый край робота минус левый край окна */
   let offset = 0;
+  /** скорость окна под ногами (физ. пикс/с, сглаженная) — для равновесия */
+  let perchSpeed = 0;
+  let perchMovedAt = 0;
+  let wobbling = false;
   /** номер падения: новое падение (или перенос) отменяет ожидание предыдущего */
   let fallSeq = 0;
   /** ждём ответа, есть ли под ногами окно */
@@ -315,8 +319,30 @@ export function setupEdge(ctx: RobotContext): EdgeControl {
   const unlisten = [
     listen<WinRect>('perch-moved', ({ payload: r }) => {
       if (!perch || r.hwnd !== perch.hwnd || dragging || falling) return;
-      perch = r;
       const k = tracker.k;
+      // равновесие: окно тащат — балансирует, тащат слишком резко — слетает
+      const now = performance.now();
+      const dt = Math.max(0.008, (now - perchMovedAt) / 1000);
+      const v = dt < 0.25 ? (r.x - perch.x) / dt : 0;
+      perchMovedAt = now;
+      perchSpeed = perchSpeed * 0.6 + v * 0.4;
+      const speed = Math.abs(perchSpeed) / k;
+      perch = r;
+      if (speed > 3200) {
+        brain.trigger('scared', 1200);
+        renderer.setBalance(0);
+        void fall();
+        return;
+      }
+      if (speed > 700) {
+        renderer.setBalance(Math.sign(perchSpeed) * Math.min(1, (speed - 700) / 1600 + 0.35));
+        if (!wobbling) {
+          wobbling = true;
+          brain.react('startled');
+          brain.trigger('scared', 900, { intensity: 0.6 });
+          window.setTimeout(() => (wobbling = false), 1500);
+        }
+      }
       const x = r.x + offset;
       const cx = x + (BASE / 2) * k;
       const area = workAreaAt(cx, r.y);

@@ -47,6 +47,7 @@ export function setupGames(ctx: RobotContext, edge: EdgeControl, walk: WalkContr
       done: () => {
         // доиграли до конца — дружба крепнет
         ctx.bond.add(2);
+        ctx.nudge('played');
         if (current !== handle) return;
         current = null;
         ctx.game.active = null;

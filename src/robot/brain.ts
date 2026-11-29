@@ -78,6 +78,7 @@ export class Brain {
   private transients: Transient[] = [];
   private conditions = new Map<string, { emotion: EmotionName; intensity: number }>();
   private current: EmotionName = 'idle';
+  private lulledUntil = 0;
   private currentIntensity = 1;
   private listeners = new Set<Listener>();
   private reactListeners = new Set<ReactListener>();
@@ -166,9 +167,17 @@ export class Brain {
     this.evaluate();
   }
 
-  /** пользователь что-то делает рядом с роботом: сбрасывает таймер сна */
-  activity() {
+  /**
+   * пользователь что-то делает рядом с роботом: сбрасывает таймер сна.
+   * Убаюканного (lull) будит только wake = true — клик по нему; курсор и печать — нет.
+   */
+  activity(wake = false) {
     if (this.dnd) return;
+    if (this.conditions.has('lullaby')) {
+      if (!wake) return;
+      this.conditions.delete('lullaby');
+      this.react('startled');
+    }
     this.lastActivity = performance.now();
     const tired = this.conditions.get('tired');
     if (tired) {
@@ -185,7 +194,18 @@ export class Brain {
   }
 
   get asleep() {
-    return this.conditions.get('tired')?.emotion === 'sleep';
+    return this.conditions.get('tired')?.emotion === 'sleep' || this.conditions.has('lullaby');
+  }
+
+  /** убаюкали жестом: спит ms, и разбудить его может только клик */
+  lull(ms: number) {
+    this.conditions.set('lullaby', { emotion: 'sleep', intensity: 1 });
+    this.lulledUntil = performance.now() + ms;
+    this.evaluate();
+  }
+
+  get lulled() {
+    return this.conditions.has('lullaby');
   }
 
   adjustMood(delta: number) {
@@ -220,6 +240,13 @@ export class Brain {
 
     // скука медленно тянет настроение к обычному (с привязанностью оно выше)
     this.mood += (this.moodBase - this.mood) * 0.0004;
+
+    // убаюканный сам просыпается через заданное время — дальше как обычно
+    if (this.conditions.has('lullaby') && now > this.lulledUntil) {
+      this.conditions.delete('lullaby');
+      this.lastActivity = now;
+      dirty = true;
+    }
 
     // засыпание при долгом отсутствии активности
     const idleFor = now - this.lastActivity;

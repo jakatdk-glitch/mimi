@@ -10,6 +10,7 @@ import { SCENES } from './scenes';
 import { setupAudio } from './input/audio';
 import { setupEdge } from './input/edge';
 import { setupPointer } from './input/pointer';
+import { setupGestures } from './input/gestures';
 import { setupShake } from './input/shake';
 import { setupWalk } from './input/walk';
 import { setupGames } from './games';
@@ -312,7 +313,7 @@ export function createRobot(
     }
     if (disposed) return;
 
-    cleanups.push(setupPointer(ctx), setupShake(ctx), setupFeed(ctx));
+    cleanups.push(setupPointer(ctx), setupGestures(ctx), setupShake(ctx), setupFeed(ctx));
     edge = setupEdge(ctx);
     const walk = setupWalk(ctx, edge);
     const speech = setupSpeech(ctx);

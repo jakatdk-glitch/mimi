@@ -16,6 +16,15 @@ const WHOOSH_SPEED = 2600;
 const DOUBLE_CLICK_MS = 350;
 
 /**
+ * Поток положений курсора (базовые координаты) для тех, кто распознаёт жесты.
+ * calm — сейчас идёт колыбельная: курсор рядом не будит и не вызывает любопытства.
+ */
+export const cursorTap = {
+  listeners: new Set<(x: number, y: number, t: number) => void>(),
+  calm: false,
+};
+
+/**
  * Курсор: слежение глазами, любопытство, ласка (удержание на голове или
  * поглаживание), клики, начало перетаскивания и «клики сквозь» прозрачные участки.
  */
@@ -46,6 +55,13 @@ export function setupPointer(ctx: RobotContext): () => void {
   const handleCursor = (x: number, y: number) => {
     const now = performance.now();
     renderer.setCursor(ctx.settings().followCursor ? { x, y } : null);
+    for (const fn of cursorTap.listeners) fn(x, y, now);
+    // колыбельная или уже убаюкан: глаза следят, но курсор не будит
+    if (cursorTap.calm || brain.lulled) {
+      prev = { x, y, t: now };
+      brain.setCondition('cursor', null);
+      return;
+    }
     const dist = Math.hypot(x - BASE / 2, y - BASE / 2);
     const near = dist < NEAR_RADIUS;
     // притворяется спящим: не выдаёт себя, пока ты не подойдёшь совсем близко
@@ -134,7 +150,8 @@ export function setupPointer(ctx: RobotContext): () => void {
     const p = toLocal(e);
     const zone = renderer.hitTest(p.x, p.y);
     if (!zone) return;
-    brain.activity();
+    // клик будит даже убаюканного
+    brain.activity(true);
     down = { sx: e.screenX, sy: e.screenY, x: p.x, y: p.y, zone };
     if (zone === 'head') petTimer = window.setTimeout(startPet, PET_DELAY_MS);
   };

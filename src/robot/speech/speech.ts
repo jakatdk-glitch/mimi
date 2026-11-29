@@ -111,6 +111,9 @@ const KIND: Record<Topic, Kind> = {
   handshakeLearned: 'script',
   handshakeDone: 'major',
   handshakeOffer: 'major',
+  spin: 'major',
+  tickle: 'minor',
+  lullaby: 'major',
 };
 
 /** голос под текст: характер писков по теме */
@@ -198,6 +201,9 @@ const VOICE: Partial<Record<Topic, string>> = {
   handshakeLearned: 'yay',
   handshakeDone: 'love',
   handshakeOffer: 'curious',
+  spin: 'dizzy',
+  tickle: 'tease',
+  lullaby: 'sleepy',
 };
 
 /** что можно сказать в тихом режиме (фокус, кино) */

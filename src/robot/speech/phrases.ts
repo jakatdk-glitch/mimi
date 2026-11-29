@@ -103,7 +103,10 @@ export type Topic =
   | 'handshakeMiss'
   | 'handshakeLearned'
   | 'handshakeDone'
-  | 'handshakeOffer';
+  | 'handshakeOffer'
+  | 'spin'
+  | 'tickle'
+  | 'lullaby';
 
 const G: Record<string, Lines> = {
   // общие кусочки
@@ -462,6 +465,20 @@ G.drawPerson = {
 G.drawFriends = {
   ru: ['Это мы с тобой!', 'Нарисовал нас! Повешу на стенку', 'Смотри, это мы. Держимся за руки'],
   en: ['This is us!', 'I drew us! Going on my wall', 'Look, it’s us. Holding hands'],
+};
+
+// жесты курсором
+G.spin = {
+  ru: ['Ух, голова кружится!', 'Ещё кружочек? Нет-нет, хватит!', 'Всё вертится!', 'Уи-и-и!'],
+  en: ['Whoa, my head is spinning!', 'Another lap? No-no, enough!', 'Everything’s spinning!', 'Wheee!'],
+};
+G.tickle = {
+  ru: ['Хи-хи-хи, щекотно!', 'Ай, щекотно же!', 'Ха-ха, перестань!'],
+  en: ['Hee-hee-hee, that tickles!', 'Ow, that tickles!', 'Ha-ha, stop it!'],
+};
+G.lullaby = {
+  ru: ['Мм... так спокойно...', 'Баю-бай...', 'Глазки сами закрываются...'],
+  en: ['Mm... so calm...', 'Lullaby...', 'My eyes are closing by themselves...'],
 };
 
 // секретное рукопожатие

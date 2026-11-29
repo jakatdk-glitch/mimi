@@ -1,4 +1,5 @@
 import { listen } from '@tauri-apps/api/event';
+import { fullMoonNight } from '../mind/sky';
 import { isMimiBirthday } from '../mind/temperament';
 import type { RobotContext } from '../types';
 
@@ -71,7 +72,8 @@ export function setupRoutine(ctx: RobotContext): () => void {
   const tick = () => {
     const now = Date.now();
     const part = dayPart();
-    brain.sleepFactor = SLEEP_FACTOR[part];
+    // в полнолуние вечером и ночью засиживается допоздна
+    brain.sleepFactor = SLEEP_FACTOR[part] * ((part === 'evening' || part === 'night') && fullMoonNight() ? 1.6 : 1);
     try {
       localStorage.setItem(LAST_SEEN_KEY, String(now));
     } catch {

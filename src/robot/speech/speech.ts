@@ -74,6 +74,16 @@ const KIND: Record<Topic, Kind> = {
   twinCatch: 'script',
   twinGone: 'script',
   callOver: 'minor',
+  moonFull: 'major',
+  moonNew: 'minor',
+  moonWax: 'minor',
+  moonWane: 'minor',
+  meteor: 'major',
+  wish: 'major',
+  seasonWinter: 'major',
+  seasonSummer: 'major',
+  seasonSpring: 'major',
+  seasonAutumn: 'major',
 };
 
 /** голос под текст: характер писков по теме */
@@ -124,6 +134,16 @@ const VOICE: Partial<Record<Topic, string>> = {
   twinCatch: 'proud',
   twinGone: 'confused',
   callOver: 'relaxed',
+  moonFull: 'yay',
+  moonNew: 'confused',
+  moonWax: 'curious',
+  moonWane: 'curious',
+  meteor: 'surprised',
+  wish: 'love',
+  seasonWinter: 'curious',
+  seasonSummer: 'yay',
+  seasonSpring: 'yay',
+  seasonAutumn: 'curious',
 };
 
 /** что можно сказать в тихом режиме (фокус, кино) */

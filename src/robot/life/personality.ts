@@ -4,6 +4,7 @@ import { getLang } from '../../i18n';
 import { FINDS, addFind, rollFind } from './finds';
 import { Workshop } from '../mind/workshop';
 import { dayPart, type DayPart } from './routine';
+import { moonPhase, showerTonight } from '../mind/sky';
 
 /** своё занятие не чаще, чем раз в столько */
 const ACTIVITY_GAP_MS = 70_000;
@@ -45,8 +46,9 @@ export function setupPersonality(ctx: RobotContext): Personality {
     lastActivity = performance.now();
     if (a !== 'radio' && a !== 'telescope' && a !== 'rocket') ctx.habits.note(a);
     if (a === 'radio' || a === 'telescope' || a === 'rocket') {
-      // своё изобретение: послушать радио, посмотреть в телескоп, снова запустить ракету
-      brain.scene(a);
+      // своё изобретение: послушать радио, посмотреть в телескоп (ночью там настоящая луна),
+      // снова запустить ракету
+      brain.scene(a, a === 'telescope' ? { phase: moonPhase(), variant: showerTonight() ? 1 : 0 } : {});
       later(DURATION[a], () => brain.trigger('happy', 1500, { intensity: 0.8 }));
       if (a === 'telescope') curiosity -= 0.3;
       else playfulness -= 0.2;

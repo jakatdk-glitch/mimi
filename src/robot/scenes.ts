@@ -12,6 +12,7 @@ import { WAVE2 } from './scenes2';
 import { WAVE3 } from './scenes3';
 import { WAVE4 } from './scenes4';
 import { WAVE5 } from './scenes5';
+import { WAVE6 } from './scenes6';
 import type { EmotionName, SceneName } from './emotions';
 import { tr } from '../i18n';
 import type { Overlay } from './expressions';
@@ -59,8 +60,10 @@ export interface SceneData {
   text?: string;
   /** что нашёл (сценка find) */
   item?: string;
-  /** вариант исхода: у tinker 0 — получилось, 1 — сломал */
+  /** вариант исхода: у tinker 0 — получилось, 1 — сломал; у telescope 1 — ночь звездопада */
   variant?: number;
+  /** фаза луны 0..1 (0 — новолуние, 0.5 — полнолуние); нет — сегодняшняя */
+  phase?: number;
 }
 
 export interface SceneCtx {
@@ -640,4 +643,4 @@ const WAVE1: Partial<Record<SceneName, Scene>> = {
   },
 };
 
-export const SCENES = { ...WAVE1, ...WAVE2, ...WAVE3, ...WAVE4, ...WAVE5 } as Record<SceneName, Scene>;
+export const SCENES = { ...WAVE1, ...WAVE2, ...WAVE3, ...WAVE4, ...WAVE5, ...WAVE6 } as Record<SceneName, Scene>;

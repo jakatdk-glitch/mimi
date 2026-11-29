@@ -9,6 +9,7 @@ import type { DayLog } from './memory';
 import type { Temperament, Trait } from './temperament';
 import { PROJECTS, type ProjectId } from './projects';
 import { DISCOVERIES, type DiscoveryId } from './discoveries';
+import { MOON_NAMES, SHOWERS, type SeasonDay } from './sky';
 
 type Pair = [string, string];
 
@@ -257,6 +258,32 @@ export function composeEntry(log: DayLog, o: EntryOptions): string {
         ? `Сторожил твою работу: ${focus} ${plural(focus, ['помидорка', 'помидорки', 'помидорок'], ['', ''])}. Ты молодец.`
         : `Kept watch while you worked: ${focus} pomodoro${focus === 1 ? '' : 's'}. Well done.`,
     });
+  // небо
+  const sky = log.sky ?? {};
+  if (sky.shower) {
+    const sh = SHOWERS.find((s) => s.id === sky.shower);
+    const name = sh ? (ru() ? sh.ru : sh.en) : '';
+    ev.push({
+      weight: 7,
+      text: ru()
+        ? `Ночью был звездопад — ${name}! Я загадал желание. Какое — не скажу, а то не сбудется.`
+        : `There was a meteor shower at night, the ${name}! I made a wish. I won’t tell, or it won’t come true.`,
+    });
+  } else if (sky.stray)
+    ev.push({ weight: 5, text: pick([['Видел падающую звезду! Успел загадать желание.', 'I saw a shooting star! Made a wish just in time.']]) });
+  if (sky.moon === 'full')
+    ev.push({ weight: 4, text: pick([['Было полнолуние. Луна такая круглая, что я долго не мог уснуть.', 'It was a full moon. So round that I couldn’t fall asleep for ages.']]) });
+  else if (sky.moon === 'new')
+    ev.push({ weight: 3, text: pick([['Искал луну, а её нет: новолуние. Зато звёзды были ярче.', 'I looked for the moon but it wasn’t there: new moon. The stars were brighter though.']]) });
+  else if (sky.moon)
+    ev.push({ weight: 2, text: ru() ? `Смотрел на луну. Сегодня ${MOON_NAMES[sky.moon][0]}.` : `I watched the moon. Tonight it’s a ${MOON_NAMES[sky.moon][1]}.` });
+  const SEASON_LINES: Record<SeasonDay, Pair> = {
+    winter: ['Сегодня был самый короткий день в году. Теперь дни будут расти!', 'Today was the shortest day of the year. Now the days will grow!'],
+    summer: ['Сегодня был самый длинный день в году.', 'Today was the longest day of the year.'],
+    spring: ['Сегодня день был равен ночи. Весна!', 'Today day and night were equal. Spring!'],
+    autumn: ['Сегодня день был равен ночи. Наступает осень.', 'Today day and night were equal. Autumn is coming.'],
+  };
+  if (sky.season) ev.push({ weight: 4, text: pick([SEASON_LINES[sky.season]]) });
   if ((c.call ?? 0) > 0)
     ev.push({
       weight: 3,

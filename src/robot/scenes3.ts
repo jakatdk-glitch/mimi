@@ -3,7 +3,8 @@
 
 import { backOut, clamp01, hold, ramp, smooth } from './anim';
 import type { SceneName } from './emotions';
-import { CX, CY, TAU, popText, star } from './sceneKit';
+import { CX, CY, TAU, drawMoon, popText, star } from './sceneKit';
+import { moonPhase } from './mind/sky';
 import type { Scene } from './scenes';
 
 /** период «закинул попкорн — прожевал» */
@@ -26,20 +27,16 @@ export const WAVE3: Partial<Record<SceneName, Scene>> = {
     screen(c, s) {
       const a = hold(s.t, 0.05, 0.4, 2.9, 3.3);
       if (a <= 0) return;
-      // месяц: круг, из которого «вырезан» круг цвета экрана
+      // луна в сегодняшней фазе; в новолуние — хотя бы тонкий серп, иначе не видно ночи
       const rise = backOut(clamp01(s.t / 0.6));
       const mx = CX - 18;
       const my = CY + 30 - 26 * rise;
+      let phase = s.data.phase ?? moonPhase();
+      if (phase < 0.08) phase = 0.08;
+      else if (phase > 0.92) phase = 0.92;
       c.globalAlpha = a;
-      c.fillStyle = s.rgb(1);
-      c.beginPath();
-      c.arc(mx, my, 30, 0, TAU);
-      c.fill();
+      drawMoon(c, mx, my, 30, phase, s.rgb(1), s.rgb(0.12));
       c.shadowBlur = 0;
-      c.fillStyle = '#0d1118';
-      c.beginPath();
-      c.arc(mx + 14, my - 9, 27, 0, TAU);
-      c.fill();
       // звёздочки мерцают по очереди
       c.fillStyle = s.rgb(1);
       for (const [x, y, r, ph] of [

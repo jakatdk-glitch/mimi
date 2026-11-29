@@ -18,6 +18,7 @@ import { computeBeliefs, describeBeliefs } from '../robot/mind/beliefs';
 import { DISCOVERIES, DISCOVERY_ORDER, loadDiscoveries } from '../robot/mind/discoveries';
 import { loadProjects, missingParts, PROJECTS, PROJECT_ORDER } from '../robot/mind/projects';
 import { skillLevel, type Skill } from '../robot/mind/skills';
+import { daysToFull, moonLight, moonName, moonPhase, MOON_NAMES, nextShower, showerTonight, type MoonName } from '../robot/mind/sky';
 import type { FocusState } from '../robot/life/focus';
 import { ACCESSORIES, SHELLS, SHELL_NAMES, type Accessory, type AccessoryChoice, type ShellName } from '../robot/skins';
 import { soundNames } from '../robot/sound';
@@ -385,6 +386,46 @@ function Thoughts() {
   );
 }
 
+const MOON_EMOJI: Record<MoonName, string> = {
+  new: '🌑',
+  waxingCrescent: '🌒',
+  firstQuarter: '🌓',
+  waxingGibbous: '🌔',
+  full: '🌕',
+  waningGibbous: '🌖',
+  lastQuarter: '🌗',
+  waningCrescent: '🌘',
+};
+
+/** небо сегодня: луна и ближайший звездопад — то же, что видит Mimi */
+function Sky() {
+  const [now] = useState(() => new Date());
+  const phase = moonPhase(now);
+  const name = moonName(phase);
+  const parts = [`${tr(...MOON_NAMES[name])}, ${tr('светится', 'lit')} ${Math.round(moonLight(phase) * 100)}%`];
+  const toFull = Math.round(daysToFull(now));
+  if (name !== 'full' && toFull > 0)
+    parts.push(`${tr('полнолуние через', 'full moon in')} ${toFull} ${plural(toFull, ['день', 'дня', 'дней'], ['day', 'days'])}`);
+  const tonight = showerTonight(now);
+  if (tonight) parts.push(`${tr('этой ночью звездопад', 'meteor shower tonight')}: ${tr(tonight.ru, tonight.en)}`);
+  else {
+    const next = nextShower(now);
+    const date = next.date.toLocaleDateString(tr('ru-RU', 'en-US'), { day: 'numeric', month: 'long' });
+    parts.push(`${tr('звездопад', 'meteor shower')} ${tr(next.shower.ru, next.shower.en)} — ${date}`);
+  }
+  return (
+    <div className="row">
+      <span className="row-label">
+        {tr('Небо', 'Sky')}
+        <small>{parts.join(' · ')}</small>
+      </span>
+      <span className="row-control">
+        <output>{MOON_EMOJI[name]}</output>
+      </span>
+    </div>
+  );
+}
+
 function World() {
   const [done] = useState(loadDiscoveries);
   const ids = DISCOVERY_ORDER.filter((id) => done[id]);
@@ -688,6 +729,7 @@ export default function SettingsApp() {
         <Learned />
         <Thoughts />
         <World />
+        <Sky />
         <Diary />
         <Pomodoro s={s} set={set} />
       </section>

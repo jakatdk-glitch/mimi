@@ -38,3 +38,31 @@ export function popText(c: CanvasRenderingContext2D, text: string, x: number, y:
   c.restore();
 }
 
+
+/**
+ * Луна в нужной фазе (0 — новолуние, 0.5 — полнолуние). Освещённая часть ограничена краем
+ * диска и терминатором — полуэллипсом; растущая светится справа, убывающая — слева.
+ * dim — заливка неосвещённой части («пепельный свет»), null — не рисовать.
+ */
+export function drawMoon(c: CanvasRenderingContext2D, x: number, y: number, r: number, phase: number, lit: string, dim: string | null) {
+  const p = ((phase % 1) + 1) % 1;
+  if (dim) {
+    c.fillStyle = dim;
+    c.beginPath();
+    c.arc(x, y, r, 0, TAU);
+    c.fill();
+  }
+  const k = Math.cos(TAU * p);
+  c.save();
+  c.translate(x, y);
+  // убывающая — зеркально
+  if (p > 0.5) c.scale(-1, 1);
+  c.fillStyle = lit;
+  c.beginPath();
+  // правый край диска сверху вниз, потом терминатор снизу вверх
+  c.arc(0, 0, r, -Math.PI / 2, Math.PI / 2);
+  c.ellipse(0, 0, Math.max(0.01, r * Math.abs(k)), r, 0, Math.PI / 2, -Math.PI / 2, k > 0);
+  c.closePath();
+  c.fill();
+  c.restore();
+}

@@ -66,7 +66,17 @@ export type Topic =
   | 'twinMirror'
   | 'twinCatch'
   | 'twinGone'
-  | 'callOver';
+  | 'callOver'
+  | 'moonFull'
+  | 'moonNew'
+  | 'moonWax'
+  | 'moonWane'
+  | 'meteor'
+  | 'wish'
+  | 'seasonWinter'
+  | 'seasonSummer'
+  | 'seasonSpring'
+  | 'seasonAutumn';
 
 const G: Record<string, Lines> = {
   // общие кусочки
@@ -311,6 +321,48 @@ G.twinGone = {
 G.callOver = {
   ru: ['Я сидел тихо-тихо!', 'Уже можно? Я молчал как мышка', 'Там, снаружи, с кем-то говорят? Я не мешал', 'Фух. Я даже не пискнул'],
   en: ['I was quiet as a mouse!', 'Can I talk now? I didn’t make a sound', 'Someone out there was talking? I didn’t interrupt', 'Phew. Not a single beep'],
+};
+
+// небо: луна в сегодняшней фазе, звездопады, солнцестояния
+G.moonFull = {
+  ru: ['Полнолуние! Какая круглая', 'Смотри, полная луна!', 'Луна сегодня целая-целая', 'Ух, какая яркая луна!'],
+  en: ['Full moon! So round', 'Look, a full moon!', 'The moon is whole tonight', 'Whoa, what a bright moon!'],
+};
+G.moonNew = {
+  ru: ['Где луна? А, новолуние', 'Луны не видно... Зато звёзды ярче', 'Луна спряталась. Новолуние'],
+  en: ['Where’s the moon? Ah, new moon', 'No moon tonight... The stars are brighter though', 'The moon is hiding. New moon'],
+};
+G.moonWax = {
+  ru: ['Луна подросла', 'Месяц растёт', 'Скоро будет полная луна'],
+  en: ['The moon has grown', 'The moon is waxing', 'Full moon soon'],
+};
+G.moonWane = {
+  ru: ['Луна худеет', 'Луна убывает', 'От луны остался кусочек'],
+  en: ['The moon is shrinking', 'The moon is waning', 'Only a piece of the moon is left'],
+};
+G.meteor = {
+  ru: ['Звездопад! Это {item}!', '#wow#, звёзды падают! {Item}!', 'Смотри, {item}!'],
+  en: ['A meteor shower! The {item}!', '#wow#, falling stars! The {item}!', 'Look, the {item}!'],
+};
+G.wish = {
+  ru: ['Загадал желание!', 'Успел загадать!', 'Желание загадано. Не скажу какое', 'Ещё одна! Загадал'],
+  en: ['Made a wish!', 'Got my wish in!', 'Wish made. Won’t tell you what', 'Another one! Wished'],
+};
+G.seasonWinter = {
+  ru: ['Сегодня самый короткий день в году. Дальше будет светлее!', 'Самая длинная ночь в году. Зато завтра день прибавится'],
+  en: ['Today is the shortest day of the year. It gets lighter from here!', 'The longest night of the year. Tomorrow the day grows'],
+};
+G.seasonSummer = {
+  ru: ['Сегодня самый длинный день в году!', 'Самый светлый день в году. Ура солнцу!'],
+  en: ['Today is the longest day of the year!', 'The brightest day of the year. Hooray for the sun!'],
+};
+G.seasonSpring = {
+  ru: ['Сегодня день равен ночи. Весна!', 'Равноденствие! Теперь день длиннее ночи'],
+  en: ['Today day equals night. Spring!', 'Equinox! Now the days are longer than the nights'],
+};
+G.seasonAutumn = {
+  ru: ['Сегодня день равен ночи. Осень...', 'Равноденствие. Теперь ночи будут длиннее'],
+  en: ['Today day equals night. Autumn...', 'Equinox. The nights will be longer now'],
 };
 
 // открытие: текст догадки приходит готовым

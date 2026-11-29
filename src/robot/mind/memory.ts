@@ -2,6 +2,8 @@
 // текст дневника пишется при чтении, поэтому он всегда на текущем языке.
 // Ничего о содержимом ваших окон и клавиш здесь нет: только события самого Mimi.
 
+import type { MoonName, SeasonDay } from './sky';
+
 export type MemoryKind =
   | 'petted'
   | 'clicked'
@@ -73,6 +75,8 @@ export interface DayLog {
   built?: string[];
   /** что понял о мире в этот день */
   discoveries?: string[];
+  /** небо: какую луну видел, какой был звездопад, особый ли день */
+  sky?: { moon?: MoonName; shower?: string; stray?: boolean; season?: SeasonDay };
 }
 
 const DAY_KEY = 'mimi.day';
@@ -191,6 +195,12 @@ export class DayMemory {
   discovered(id: string) {
     this.rollover();
     this.day.discoveries = [...(this.day.discoveries ?? []), id];
+    this.dirty = true;
+  }
+
+  sky(patch: NonNullable<DayLog['sky']>) {
+    this.rollover();
+    this.day.sky = { ...this.day.sky, ...patch };
     this.dirty = true;
   }
 

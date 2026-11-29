@@ -3,6 +3,7 @@ import { setupActivity } from './activity';
 import { setupFocus, type FocusControl } from './focus';
 import { setupPersonality } from './personality';
 import { setupRoutine } from './routine';
+import { setupSky } from './sky';
 
 export interface LifeControl {
   focus: FocusControl;
@@ -17,7 +18,7 @@ export function setupLife(ctx: RobotContext): LifeControl {
     if (kind !== 'played') ctx.habits.feedback(kind);
     if (kind === 'played' || kind === 'petted' || kind === 'shaken') personality.nudge(kind);
   };
-  const cleanups = [setupRoutine(ctx), setupActivity(ctx), () => focus.dispose(), () => personality.dispose()];
+  const cleanups = [setupRoutine(ctx), setupActivity(ctx), setupSky(ctx), () => focus.dispose(), () => personality.dispose()];
   return {
     focus,
     dispose() {

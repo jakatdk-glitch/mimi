@@ -3,7 +3,8 @@
 
 import { backOut, clamp01, hold, ramp } from './anim';
 import type { SceneName } from './emotions';
-import { CX, CY, TAU, popText, star } from './sceneKit';
+import { CX, CY, TAU, drawMoon, popText, star } from './sceneKit';
+import { moonPhase } from './mind/sky';
 import type { Scene } from './scenes';
 
 const FLOOR = 284;
@@ -138,8 +139,28 @@ export const WAVE5: Partial<Record<SceneName, Scene>> = {
       c.ellipse(len, 0, 3, 10, 0, 0, TAU);
       c.fill();
       c.restore();
+      // ночью наверху, куда он смотрит, — сегодняшняя луна
+      const h = new Date().getHours();
+      const night = h >= 18 || h < 6;
+      if (night) {
+        c.globalAlpha = a * ramp(s.t, 1.2, 1.8);
+        drawMoon(c, 34, 30, 13, s.data.phase ?? moonPhase(), '#fff4d6', 'rgba(120,130,150,0.28)');
+      }
+      // в ночь звездопада через небо пролетает звезда
+      if (s.data.variant === 1) {
+        const u = clamp01((s.t - 2.6) / 0.7);
+        if (u > 0 && u < 1) {
+          c.globalAlpha = a * (1 - u);
+          c.strokeStyle = s.rgb(0.9);
+          c.lineWidth = 2;
+          c.beginPath();
+          c.moveTo(140 - 90 * u + 30, 6 + 30 * u - 10);
+          c.lineTo(140 - 90 * u, 6 + 30 * u);
+          c.stroke();
+        }
+      }
       // звёзды наверху, куда он смотрит
-      for (let i = 0; i < 5; i++) {
+      for (let i = night ? 2 : 0; i < 5; i++) {
         const tw = 0.5 + 0.5 * Math.sin(s.t * 5 + i * 1.7);
         const appear = ramp(s.t, 1.6 + i * 0.3, 2.0 + i * 0.3);
         c.globalAlpha = a * appear * (0.4 + 0.6 * tw);

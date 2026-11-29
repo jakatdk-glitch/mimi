@@ -519,7 +519,7 @@ export class RobotRenderer {
    * Раскадровка: неподвижный кадр эмоции через t секунд после её начала
    * (вместе со сценкой входа) или кадр реакции поверх спокойствия.
    */
-  renderSnapshot(o: { emotion: EmotionName; t: number; intensity?: number; reaction?: ReactionName; scene?: SceneName; pose?: DancePose }) {
+  renderSnapshot(o: { emotion: EmotionName; t: number; intensity?: number; reaction?: ReactionName; scene?: SceneName; data?: SceneData; pose?: DancePose }) {
     this.stop();
     this.snapshot = true;
     const now = performance.now();
@@ -538,7 +538,7 @@ export class RobotRenderer {
     } else if (entry && o.t < entry.duration) {
       this.active.push({ expr: entry, start: now - o.t * 1000, intensity: this.intensity, seed: 7, kind: 'entry' });
     }
-    this.scene = o.scene ? { name: o.scene, def: SCENES[o.scene], start: now - o.t * 1000, seed: 7, cue: 0, data: { files: 1 } } : null;
+    this.scene = o.scene ? { name: o.scene, def: SCENES[o.scene], start: now - o.t * 1000, seed: 7, cue: 0, data: o.data ?? { files: 1 } } : null;
     if (o.scene) this.emotionStart = now - 10_000;
     this.danceAmt = o.pose ? 1 : 0;
     if (o.pose) this.pose = o.pose;

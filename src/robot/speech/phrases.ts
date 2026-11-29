@@ -88,7 +88,8 @@ export type Topic =
   | 'snowman'
   | 'snowmanDone'
   | 'snowmanMelt'
-  | 'newYear';
+  | 'newYear'
+  | 'dreamTell';
 
 const G: Record<string, Lines> = {
   // общие кусочки
@@ -428,6 +429,9 @@ G.newYear = {
   ru: ['С Новым годом!', 'С Новым {item} годом!', 'Ура! Новый год!'],
   en: ['Happy New Year!', 'Happy {item}!', 'Hooray! A new year!'],
 };
+
+// рассказ о сне: текст собирается в mind/dreams.ts
+G.dreamTell = { ru: ['{text}'], en: ['{text}'] };
 
 // открытие: текст догадки приходит готовым
 G.discovery = { ru: ['{text}'], en: ['{text}'] };

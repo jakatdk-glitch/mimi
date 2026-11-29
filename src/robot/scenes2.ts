@@ -3,7 +3,7 @@
 import { backOut, blinkAt, clamp01, hold, noise, pulse, ramp, smooth } from './anim';
 import type { SceneName } from './emotions';
 import { tr } from '../i18n';
-import { CX, CY, FACE, TAU, popText, tri } from './sceneKit';
+import { CX, CY, FACE, TAU, popText, thoughtCloud, tri } from './sceneKit';
 import type { Scene } from './scenes';
 
 function heart(c: CanvasRenderingContext2D, cx: number, cy: number, s: number) {
@@ -213,22 +213,7 @@ export const WAVE2: Partial<Record<SceneName, Scene>> = {
       const t = s.t;
       const a = hold(t, 0, 0.8, 7.2, 8);
       // облачко мысли над головой
-      c.fillStyle = `rgba(235,240,246,${0.16 * a})`;
-      c.strokeStyle = `rgba(235,240,246,${0.6 * a})`;
-      c.lineWidth = 1.5;
-      for (const [x, y, r] of [
-        [232, 60, 3],
-        [240, 46, 5],
-      ]) {
-        c.beginPath();
-        c.arc(x, y, r, 0, TAU);
-        c.fill();
-        c.stroke();
-      }
-      c.beginPath();
-      c.ellipse(212, 18, 40, 22, 0, 0, TAU);
-      c.fill();
-      c.stroke();
+      thoughtCloud(c, a);
       // заборчик
       c.strokeStyle = `rgba(235,240,246,${0.7 * a})`;
       c.beginPath();

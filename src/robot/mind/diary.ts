@@ -10,6 +10,8 @@ import type { Temperament, Trait } from './temperament';
 import { PROJECTS, type ProjectId } from './projects';
 import { DISCOVERIES, type DiscoveryId } from './discoveries';
 import { MOON_NAMES, SHOWERS, type SeasonDay } from './sky';
+import { DREAM_DIARY } from './dreams';
+import type { DreamKind } from '../scenes7';
 
 type Pair = [string, string];
 
@@ -284,6 +286,9 @@ export function composeEntry(log: DayLog, o: EntryOptions): string {
     autumn: ['Сегодня день был равен ночи. Наступает осень.', 'Today day and night were equal. Autumn is coming.'],
   };
   if (sky.season) ev.push({ weight: 4, text: pick([SEASON_LINES[sky.season]]) });
+  // сны: самый яркий (кошмар про падение — тоже событие)
+  const dreamt = (log.dreams ?? []).filter((k): k is DreamKind => k in DREAM_DIARY);
+  if (dreamt.length) ev.push({ weight: 4, text: pick([DREAM_DIARY[dreamt[Math.floor(r() * dreamt.length)]]]) });
   // зима
   if ((c.newYear ?? 0) > 0)
     ev.push({ weight: 12, text: pick([['Мы встретили Новый год! Я считал секунды, а потом был салют. Кажется, в мою честь. Ну, почти.', 'We saw in the New Year! I counted the seconds, and then there were fireworks. In my honour, I think. Well, almost.']]) });

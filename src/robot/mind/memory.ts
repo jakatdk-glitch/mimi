@@ -87,6 +87,8 @@ export interface DayLog {
   discoveries?: string[];
   /** небо: какую луну видел, какой был звездопад, особый ли день */
   sky?: { moon?: MoonName; shower?: string; stray?: boolean; season?: SeasonDay };
+  /** что снилось (сны из прожитого дня) */
+  dreams?: string[];
 }
 
 const DAY_KEY = 'mimi.day';
@@ -205,6 +207,13 @@ export class DayMemory {
   discovered(id: string) {
     this.rollover();
     this.day.discoveries = [...(this.day.discoveries ?? []), id];
+    this.dirty = true;
+  }
+
+  dreamt(kind: string) {
+    this.rollover();
+    if (this.day.dreams?.includes(kind)) return;
+    this.day.dreams = [...(this.day.dreams ?? []), kind];
     this.dirty = true;
   }
 

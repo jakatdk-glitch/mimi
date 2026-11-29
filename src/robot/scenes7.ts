@@ -1,0 +1,255 @@
+// Седьмая волна сценок: сны из прожитого дня. Над спящим Mimi то же облачко, что у сна
+// про овечек, но внутри — то, что было днём: ракета, падение с окна, двойник, снеговик,
+// луна, звездопад, мячик, музыка, находка, ласка, посылка, мастерская.
+// Что снится, решает mind/dreams.ts и передаёт в data.item.
+
+import { clamp01, hold } from './anim';
+import type { SceneName } from './emotions';
+import { FINDS, type FindId } from './life/finds';
+import { DREAM_CLOUD as D, TAU, drawMoon, star, thoughtCloud } from './sceneKit';
+import type { Scene, SceneCtx } from './scenes';
+import { moonPhase } from './mind/sky';
+
+export type DreamKind =
+  | 'rocket'
+  | 'fall'
+  | 'twin'
+  | 'snowman'
+  | 'moon'
+  | 'meteor'
+  | 'ball'
+  | 'music'
+  | 'find'
+  | 'petted'
+  | 'parcel'
+  | 'tinker';
+
+const WHITE = (a: number) => `rgba(250,252,255,${a})`;
+
+/** крошечный Mimi: белая голова с чёрным экраном и двумя глазками */
+function tinyMimi(c: CanvasRenderingContext2D, s: SceneCtx, x: number, y: number, a: number) {
+  c.fillStyle = WHITE(a);
+  c.beginPath();
+  c.roundRect(x - 7, y - 6, 14, 12, 4);
+  c.fill();
+  c.fillStyle = `rgba(13,17,24,${a})`;
+  c.beginPath();
+  c.roundRect(x - 5, y - 4, 10, 7, 2.5);
+  c.fill();
+  c.fillStyle = s.rgb(a);
+  c.fillRect(x - 3.2, y - 2, 2, 2.6);
+  c.fillRect(x + 1.2, y - 2, 2, 2.6);
+}
+
+function tinyGear(c: CanvasRenderingContext2D, x: number, y: number, r: number, angle: number) {
+  c.save();
+  c.translate(x, y);
+  c.rotate(angle);
+  c.beginPath();
+  for (let i = 0; i < 16; i++) {
+    const a = (i * Math.PI) / 8;
+    const rr = i % 2 ? r * 0.75 : r;
+    c.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+  }
+  c.closePath();
+  c.moveTo(r * 0.3, 0);
+  c.arc(0, 0, r * 0.3, 0, TAU, true);
+  c.fill('evenodd');
+  c.restore();
+}
+
+/** что рисуется внутри облачка; u — 0..1 по кругу петли, a — прозрачность */
+const DRAW: Record<DreamKind, (c: CanvasRenderingContext2D, s: SceneCtx, a: number) => void> = {
+  rocket(c, s, a) {
+    const u = (s.t / 2.4) % 1;
+    const x = D.x - 26 + 52 * u;
+    const y = D.y + 12 - 26 * u;
+    c.save();
+    c.translate(x, y);
+    c.rotate(-0.75);
+    c.fillStyle = WHITE(a);
+    c.beginPath();
+    c.roundRect(-3.5, -9, 7, 16, 3.5);
+    c.fill();
+    c.fillStyle = s.rgb(a);
+    c.beginPath();
+    c.arc(0, -3, 1.8, 0, TAU);
+    c.fill();
+    // пламя
+    const f = s.calm ? 1 : 0.8 + 0.4 * Math.sin(s.t * 30);
+    c.fillStyle = `rgba(255,170,70,${a})`;
+    c.beginPath();
+    c.moveTo(-3, 7);
+    c.lineTo(0, 7 + 7 * f);
+    c.lineTo(3, 7);
+    c.fill();
+    c.restore();
+  },
+  fall(c, s, a) {
+    // край окна наверху, Mimi падает вниз
+    c.strokeStyle = WHITE(0.7 * a);
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(D.x - 30, D.y - 10);
+    c.lineTo(D.x - 4, D.y - 10);
+    c.stroke();
+    const u = (s.t / 1.8) % 1;
+    const y = D.y - 14 + 34 * u * u;
+    tinyMimi(c, s, D.x - 8 + 10 * u, y, a * (1 - Math.max(0, u - 0.8) / 0.2));
+  },
+  twin(c, s, a) {
+    const bob = Math.sin(s.t * 3);
+    tinyMimi(c, s, D.x - 12, D.y + 2 * bob, a);
+    // второй — прозрачный и мерцает
+    const flicker = s.calm ? 0.45 : 0.3 + 0.25 * (0.5 + 0.5 * Math.sin(s.t * 13));
+    tinyMimi(c, s, D.x + 12, D.y - 2 * bob, a * flicker);
+  },
+  snowman(c, s, a) {
+    c.fillStyle = WHITE(a);
+    for (const [dy, r] of [
+      [10, 8],
+      [-2, 6],
+      [-11, 4.5],
+    ]) {
+      c.beginPath();
+      c.arc(D.x, D.y + dy, r, 0, TAU);
+      c.fill();
+    }
+    c.fillStyle = `rgba(255,138,61,${a})`;
+    c.fillRect(D.x, D.y - 11.5, 4, 1.5);
+    c.fillStyle = WHITE(0.8 * a);
+    for (let i = 0; i < 6; i++) {
+      const y = D.y - 16 + ((s.t * 10 + i * 9) % 32);
+      c.beginPath();
+      c.arc(D.x - 28 + i * 11, y, 1.2, 0, TAU);
+      c.fill();
+    }
+  },
+  moon(c, s, a) {
+    c.globalAlpha = a;
+    drawMoon(c, D.x - 10, D.y, 10, Math.max(0.1, Math.min(0.9, moonPhase())), '#fff4d6', null);
+    c.fillStyle = s.rgb(1);
+    for (let i = 0; i < 3; i++) {
+      const tw = s.calm ? 0.7 : 0.5 + 0.5 * Math.sin(s.t * 3 + i * 2);
+      c.globalAlpha = a * (0.4 + 0.6 * tw);
+      star(c, D.x + 8 + i * 9, D.y - 8 + (i % 2) * 12, 2.5);
+      c.fill();
+    }
+    c.globalAlpha = 1;
+  },
+  meteor(c, s, a) {
+    for (let i = 0; i < 2; i++) {
+      const u = ((s.t + i * 0.9) / 1.8) % 1;
+      const x = D.x + 26 - 52 * u;
+      const y = D.y - 12 + 18 * u + i * 6;
+      c.strokeStyle = s.rgb(a * (1 - u));
+      c.lineWidth = 1.6;
+      c.beginPath();
+      c.moveTo(x, y);
+      c.lineTo(x + 12, y - 4);
+      c.stroke();
+      c.fillStyle = WHITE(a * (1 - u));
+      star(c, x, y, 2.4);
+      c.fill();
+    }
+  },
+  ball(c, s, a) {
+    const u = (s.t / 1.2) % 1;
+    const x = D.x - 26 + 52 * ((s.t / 3.6) % 1);
+    const y = D.y + 12 - 26 * 4 * u * (1 - u);
+    c.fillStyle = s.rgb(a);
+    c.beginPath();
+    c.arc(x, y, 4.5, 0, TAU);
+    c.fill();
+  },
+  music(c, s, a) {
+    c.font = '700 13px "Segoe UI Symbol", "Segoe UI", sans-serif';
+    c.textAlign = 'center';
+    for (let i = 0; i < 3; i++) {
+      const u = (s.t * 0.45 + i / 3) % 1;
+      c.fillStyle = s.rgb(a * Math.min(1, u * 4) * (1 - u));
+      c.fillText(i % 2 ? '♪' : '♫', D.x - 20 + i * 20 + Math.sin((u + i) * 6) * 4, D.y + 14 - 26 * u);
+    }
+    c.textAlign = 'start';
+  },
+  find(c, s, a) {
+    const id = (s.data.text ?? 'star') as FindId;
+    const emoji = FINDS[id]?.emoji ?? '⭐';
+    c.globalAlpha = a;
+    c.font = '18px "Segoe UI Emoji", "Segoe UI Symbol", sans-serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText(emoji, D.x, D.y + 2 + 2 * Math.sin(s.t * 2.5));
+    c.textAlign = 'start';
+    c.textBaseline = 'alphabetic';
+    // блёстка
+    const tw = s.calm ? 0.8 : 0.5 + 0.5 * Math.sin(s.t * 5);
+    c.globalAlpha = a * tw;
+    c.fillStyle = s.rgb(1);
+    star(c, D.x + 14, D.y - 9, 3);
+    c.fill();
+    c.globalAlpha = 1;
+  },
+  petted(c, s, a) {
+    // сердечко, а над ним гладит рука-стрелочка
+    const beat = 1 + 0.12 * Math.max(0, Math.sin(s.t * 6));
+    c.fillStyle = `rgba(255,105,150,${a})`;
+    c.save();
+    c.translate(D.x - 4, D.y + 6);
+    c.scale(beat, beat);
+    c.beginPath();
+    c.moveTo(0, 6);
+    c.bezierCurveTo(-11, -2, -6, -11, 0, -5);
+    c.bezierCurveTo(6, -11, 11, -2, 0, 6);
+    c.fill();
+    c.restore();
+    const hx = D.x - 6 + 10 * Math.sin(s.t * 3);
+    const hy = D.y - 12;
+    c.fillStyle = WHITE(a);
+    c.strokeStyle = `rgba(30,40,55,${0.6 * a})`;
+    c.lineWidth = 1;
+    c.beginPath();
+    c.moveTo(hx, hy);
+    c.lineTo(hx, hy + 11);
+    c.lineTo(hx + 3, hy + 8);
+    c.lineTo(hx + 6, hy + 12);
+    c.lineTo(hx + 7.5, hy + 11);
+    c.lineTo(hx + 5, hy + 7.5);
+    c.lineTo(hx + 8.5, hy + 7.5);
+    c.closePath();
+    c.fill();
+    c.stroke();
+  },
+  parcel(c, s, a) {
+    const hop = Math.abs(Math.sin(s.t * 3)) * 4;
+    const y = D.y + 4 - hop;
+    c.fillStyle = `rgba(201,138,90,${a})`;
+    c.fillRect(D.x - 10, y - 6, 20, 14);
+    c.fillStyle = s.rgb(a);
+    c.fillRect(D.x - 1.5, y - 6, 3, 14);
+    c.fillRect(D.x - 10, y - 0.5, 20, 3);
+    // крышка подпрыгивает
+    c.fillStyle = `rgba(222,160,110,${a})`;
+    c.fillRect(D.x - 11.5, y - 9 - hop * 0.6, 23, 4);
+  },
+  tinker(c, s, a) {
+    c.fillStyle = s.rgb(a);
+    tinyGear(c, D.x - 8, D.y + 2, 9, s.t * 2);
+    tinyGear(c, D.x + 9, D.y - 6, 6, -s.t * 3 + 0.3);
+  },
+};
+
+export const WAVE7: Partial<Record<SceneName, Scene>> = {
+  // ---------------- сон про прожитый день (data.item — что снится, data.text — находка) ----------------
+  dreamDay: {
+    duration: 8,
+    head(c, s) {
+      const a = hold(s.t, 0, 0.8, 7.2, 8);
+      if (a <= 0) return;
+      thoughtCloud(c, a);
+      const kind = (s.data.item ?? 'moon') as DreamKind;
+      // картинка сна проявляется чуть позже облачка
+      DRAW[kind]?.(c, s, a * clamp01((s.t - 0.5) / 0.6));
+    },
+  },
+};

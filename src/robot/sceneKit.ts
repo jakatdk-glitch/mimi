@@ -66,3 +66,25 @@ export function drawMoon(c: CanvasRenderingContext2D, x: number, y: number, r: n
   c.fill();
   c.restore();
 }
+
+/** облачко мысли (сна) над головой справа: центр (212, 18), полуоси 40×22; a — прозрачность */
+export const DREAM_CLOUD = { x: 212, y: 18, rx: 40, ry: 22 };
+
+export function thoughtCloud(c: CanvasRenderingContext2D, a: number) {
+  c.fillStyle = `rgba(235,240,246,${0.16 * a})`;
+  c.strokeStyle = `rgba(235,240,246,${0.6 * a})`;
+  c.lineWidth = 1.5;
+  for (const [x, y, r] of [
+    [232, 60, 3],
+    [240, 46, 5],
+  ]) {
+    c.beginPath();
+    c.arc(x, y, r, 0, TAU);
+    c.fill();
+    c.stroke();
+  }
+  c.beginPath();
+  c.ellipse(DREAM_CLOUD.x, DREAM_CLOUD.y, DREAM_CLOUD.rx, DREAM_CLOUD.ry, 0, 0, TAU);
+  c.fill();
+  c.stroke();
+}

@@ -13,6 +13,7 @@ import { WAVE3 } from './scenes3';
 import { WAVE4 } from './scenes4';
 import { WAVE5 } from './scenes5';
 import { WAVE6 } from './scenes6';
+import { WAVE7 } from './scenes7';
 import type { EmotionName, SceneName } from './emotions';
 import { tr } from '../i18n';
 import type { Overlay } from './expressions';
@@ -58,7 +59,7 @@ export interface SceneData {
   levels?: { bass: number; mid: number; treble: number };
   /** надпись (год на Новый год) */
   text?: string;
-  /** что нашёл (сценка find) */
+  /** что нашёл (сценка find); что снится (dreamDay) */
   item?: string;
   /** вариант исхода: у tinker 0 — получилось, 1 — сломал; у telescope 1 — ночь звездопада */
   variant?: number;
@@ -643,4 +644,4 @@ const WAVE1: Partial<Record<SceneName, Scene>> = {
   },
 };
 
-export const SCENES = { ...WAVE1, ...WAVE2, ...WAVE3, ...WAVE4, ...WAVE5, ...WAVE6 } as Record<SceneName, Scene>;
+export const SCENES = { ...WAVE1, ...WAVE2, ...WAVE3, ...WAVE4, ...WAVE5, ...WAVE6, ...WAVE7 } as Record<SceneName, Scene>;

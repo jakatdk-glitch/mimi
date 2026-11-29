@@ -24,6 +24,7 @@ import { setupSpeech } from './speech/speech';
 import { DayMemory } from './mind/memory';
 import { Skills } from './mind/skills';
 import { setupMind } from './mind/mind';
+import { setupDreams, type Dreams } from './mind/dreams';
 import { isMimiBirthday, loadTemperament } from './mind/temperament';
 import { setPhraseTemperament } from './speech/phrases';
 import { seasonalAccessory } from './skins';
@@ -129,6 +130,7 @@ export function createRobot(
   let edge: ReturnType<typeof setupEdge> | null = null;
   let tracker: WindowTracker | null = null;
   let life: LifeControl | null = null;
+  let dreams: Dreams | null = null;
 
   const apply = (s: Settings, prev: Settings | null) => {
     settings = s;
@@ -316,6 +318,8 @@ export function createRobot(
     if (IS_TAURI) cleanups.push(await watchCall(speech));
     life = setupLife(ctx);
     const mind = setupMind(ctx, walk);
+    dreams = setupDreams(ctx);
+    cleanups.push(() => dreams?.dispose());
     cleanups.push(() => mind.dispose(), setupPranks(ctx, walk), setupTwin(ctx, walk, edge), setupWinter(ctx, walk, edge));
     cleanups.push(() => walk.dispose(), setupGames(ctx, edge, walk), () => life?.dispose());
     // для отладки через инструменты разработчика: window.mimi.brain.emotion и т.п.
@@ -426,10 +430,11 @@ export function createRobot(
       lastClockHour = h;
       brain.scene('clock', { hour: h, minute: 0 });
     }
-    // во сне иногда снятся овечки
+    // во сне снится прожитый день, а если вспомнить нечего — овечки
     if (brain.emotion === 'sleep' && now - lastDream > 45_000) {
       lastDream = now;
-      renderer.playScene('dream');
+      if (dreams) dreams.dream();
+      else renderer.playScene('dream');
     }
     // Новый год: в первые минуты 1 января
     if (m === 1 && day === 1 && h === 0 && once('mimi.newyear', String(d.getFullYear()))) {

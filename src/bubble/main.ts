@@ -13,6 +13,7 @@ let size = { w: 260, h: 130 };
 let typing = 0;
 let hideTimer = 0;
 let shownAt = 0;
+let lastAnchor: { x: number; y: number } | null = null;
 
 const place = async (anchor: { x: number; y: number }) => {
   let x = anchor.x - size.w / 2;
@@ -27,6 +28,15 @@ const place = async (anchor: { x: number; y: number }) => {
     y = Math.max(wa.position.y, y);
   }
   await win.setPosition(new PhysicalPosition(Math.round(x), Math.round(y)));
+  aimTail(anchor.x - x);
+};
+
+/** у края экрана облачко сдвигается — хвостик всё равно показывает на голову */
+const aimTail = (anchorPx: number) => {
+  const dpr = window.devicePixelRatio || 1;
+  const r = bubble.getBoundingClientRect();
+  const left = Math.max(16, Math.min(r.width - 16, anchorPx / dpr - r.left));
+  bubble.style.setProperty('--tail', `${left}px`);
 };
 
 const hide = () => {
@@ -50,6 +60,7 @@ async function init() {
     monitors = await availableMonitors().catch(() => monitors);
     document.documentElement.style.setProperty('--accent', payload.accent);
     textEl.textContent = '';
+    lastAnchor = payload.anchor;
     await place(payload.anchor);
     await win.show();
     bubble.classList.add('shown');
@@ -60,6 +71,8 @@ async function init() {
     typing = window.setInterval(() => {
       i++;
       textEl.textContent = chars.slice(0, i).join('');
+      // облачко растёт по мере печати — хвостик пересчитываем
+      if (lastAnchor) void place(lastAnchor);
       if (i >= chars.length) {
         clearInterval(typing);
         hideTimer = window.setTimeout(hide, 1600 + 45 * chars.length);
@@ -69,6 +82,7 @@ async function init() {
 
   // робот идёт или едет на окне — облачко следует за ним
   await listen<{ x: number; y: number }>('bubble-anchor', ({ payload }) => {
+    lastAnchor = payload;
     if (performance.now() - shownAt < 10_000 && bubble.classList.contains('shown')) void place(payload);
   });
 

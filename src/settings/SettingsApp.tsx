@@ -180,8 +180,11 @@ export default function SettingsApp() {
         <Row label="Следить за курсором">
           <input type="checkbox" checked={s.followCursor} onChange={(e) => set('followCursor', e.target.checked)} />
         </Row>
-        <Row label="Гравитация" hint="падает до панели задач">
+        <Row label="Гравитация" hint="падает до панели задач или на окно">
           <input type="checkbox" checked={s.gravity} onChange={(e) => set('gravity', e.target.checked)} />
+        </Row>
+        <Row label="Гулять самому" hint="по панели задач и заголовкам окон">
+          <input type="checkbox" disabled={!s.gravity} checked={s.walkAround && s.gravity} onChange={(e) => set('walkAround', e.target.checked)} />
         </Row>
         <Row label="Чувствительность к тряске">
           <Slider value={s.shakeSensitivity} min={0} max={1} step={0.05} onChange={(v) => set('shakeSensitivity', v)} format={pct} />
@@ -241,6 +244,13 @@ export default function SettingsApp() {
 
       <section>
         <h2>Отладка</h2>
+        <div className="walk-debug">
+          <button className="btn" onClick={() => void emit('debug-walk', 'stroll')}>Прогулка</button>
+          <button className="btn" onClick={() => void emit('debug-walk', 'climb')} title="через 3 с — успейте открыть нужное окно">
+            На окно (3 с)
+          </button>
+          <button className="btn" onClick={() => void emit('debug-walk', 'hop')}>Спрыгнуть</button>
+        </div>
         <DevPanel
           onPick={(emotion, intensity) => void emit('debug-emotion-intensity', { emotion, intensity })}
           onReact={(r) => void emit('debug-reaction', r)}

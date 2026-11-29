@@ -1,4 +1,5 @@
 mod audio;
+mod perch;
 mod system;
 mod tray;
 mod updater;
@@ -108,7 +109,10 @@ pub fn run() {
             set_audio_enabled,
             tray::sync_tray,
             updater::check_update,
-            updater::install_update
+            updater::install_update,
+            perch::foreground_window,
+            perch::watch_perch,
+            perch::surface_below
         ])
         .setup(|app| {
             tray::setup(app)?;
@@ -119,6 +123,7 @@ pub fn run() {
             system::start(app.handle().clone());
             system::watch_fullscreen(app.handle().clone());
             updater::start(app.handle().clone());
+            perch::start(app.handle().clone());
 
             // Alt+F4 по роботу прячет его в трей, а не закрывает приложение.
             if let Some(main) = app.get_webview_window("main") {

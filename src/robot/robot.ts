@@ -11,6 +11,7 @@ import { setupAudio } from './input/audio';
 import { setupEdge } from './input/edge';
 import { setupPointer } from './input/pointer';
 import { setupShake } from './input/shake';
+import { setupWalk } from './input/walk';
 import { BASE, type RobotRenderer } from './renderer';
 import { SoundFx } from './sound';
 import type { RobotContext } from './types';
@@ -210,6 +211,9 @@ export function createRobot(
 
     cleanups.push(setupPointer(ctx), setupShake(ctx), setupFeed(ctx));
     edge = setupEdge(ctx);
+    cleanups.push(setupWalk(ctx, edge));
+    // для отладки через инструменты разработчика: window.mimi.brain.emotion и т.п.
+    if (import.meta.env.DEV) Object.assign(window, { mimi: { brain, renderer, edge, tracker } });
     audio = setupAudio(ctx);
     cleanups.push(
       () => edge?.dispose(),

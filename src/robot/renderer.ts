@@ -274,6 +274,14 @@ export class RobotRenderer {
   private pose: DancePose = NEUTRAL_POSE;
   private beatIndex = 0;
 
+  // прогулки: походка вперевалку и прыжки на окна
+  private walkDir = 0;
+  private walkFacing = 1;
+  private walkAmt = 0;
+  private walkPhase = 0;
+  private jumpTarget = 0;
+  private jumpPose = 0;
+
   private particles: Particle[] = [];
   private nextParticle = 0;
 
@@ -413,6 +421,17 @@ export class RobotRenderer {
     this.gazeBias = { x, y };
   }
 
+  /** идёт влево (-1), вправо (1) или стоит (0) */
+  setWalk(dir: number) {
+    this.walkDir = Math.sign(dir);
+    if (dir) this.walkFacing = Math.sign(dir);
+  }
+
+  /** прыжок: >0 присел перед толчком, <0 вытянулся в полёте, 0 — обычная поза */
+  setJump(v: number) {
+    this.jumpTarget = v;
+  }
+
   /** удар в музыке (или щелчок метронома): подстраивает темп и фазу танца */
   onset() {
     this.clock.onset(performance.now());
@@ -476,7 +495,7 @@ export class RobotRenderer {
 
   /** сколько кадров в секунду нужно сейчас: в покое и во сне меньше, чтобы беречь процессор */
   private targetFps() {
-    const busy = this.scene || this.danceAmt > 0 || this.active.some((a) => a.kind !== 'micro') || this.particles.length > 0;
+    const busy = this.scene || this.danceAmt > 0 || this.walkAmt > 0 || this.jumpPose !== 0 || this.active.some((a) => a.kind !== 'micro') || this.particles.length > 0;
     if (busy || this.blink.start >= 0) return 60;
     if (this.emotion === 'sleep') return 15;
     if (this.emotion === 'idle' || this.emotion === 'sleepy') return 30;
@@ -515,7 +534,10 @@ export class RobotRenderer {
   /** snap: сразу выставить пружины в цель (для раскадровки) */
   private update(now: number, dt: number, snap = false) {
     const def = this.def;
-    if (!this.snapshot) this.updateDance(now, dt);
+    if (!this.snapshot) {
+      this.updateDance(now, dt);
+      this.updateWalk(dt);
+    }
     const d = this.danceAmt;
     const overlays = this.composeOverlays(now);
     const step = (s: Spring, target: number) => {
@@ -660,7 +682,8 @@ export class RobotRenderer {
       this.saccade.next = now + rand(def.saccade.every[0], def.saccade.every[1]);
     }
     const sac = this.snapshot ? 0 : 1 - fx.still;
-    let tx = this.saccade.x * sac + (def.gaze?.x ?? 0) + this.gazeBias.x + this.pose.gazeX * this.danceAmt;
+    let tx =
+      this.saccade.x * sac + (def.gaze?.x ?? 0) + this.gazeBias.x + this.pose.gazeX * this.danceAmt + this.walkFacing * 16 * this.walkAmt;
     let ty = this.saccade.y * sac + (def.gaze?.y ?? 0) + this.gazeBias.y;
     if (this.cursor && this.followEnabled && fx.follow > 0) {
       const dx = this.cursor.x - FACE_CENTER.x;
@@ -771,11 +794,39 @@ export class RobotRenderer {
       m.armR += p.armR * d;
       m.eyeH = 1 + (p.eyeH - 1) * d;
     }
+    // походка вперевалку: подскок на каждом шаге, покачивание, взгляд и голова туда, куда идёт
+    const w = this.walkAmt;
+    if (w > 0) {
+      const step = Math.sin(this.walkPhase);
+      const f = this.walkFacing;
+      m.y -= Math.abs(step) * 6 * w;
+      squash += (1 - Math.abs(step)) * 0.5 * w;
+      m.lean += (step * 0.06 + f * 0.05) * w;
+      m.headTilt -= step * 0.04 * w;
+      m.turn += f * 0.5 * w;
+      m.armL += (0.25 + Math.max(0, step) * 0.45) * w;
+      m.armR += (0.25 + Math.max(0, -step) * 0.45) * w;
+    }
+    const j = this.jumpPose;
+    if (j !== 0) {
+      squash += j * 1.6;
+      m.armL += Math.max(0, -j) * 1.4;
+      m.armR += Math.max(0, -j) * 1.4;
+    }
     // сплющивание заметнее вытягивания: при вытягивании голова упирается в верх окна
     const sq = squash > 0 ? squash * 0.09 : squash * 0.035;
     m.sy = 1 - sq;
     m.sx = 1 + sq * 0.8;
     m.turn = Math.max(-1, Math.min(1, m.turn));
+  }
+
+  private updateWalk(dt: number) {
+    this.walkAmt = approach(this.walkAmt, this.walkDir ? 1 : 0, 8, dt);
+    if (this.walkAmt < 0.01) this.walkAmt = 0;
+    // два шага в секунду; останавливаемся на полушаге, чтобы не замирать в подскоке
+    if (this.walkDir || Math.abs(Math.sin(this.walkPhase)) > 0.05) this.walkPhase += dt * Math.PI * 4;
+    this.jumpPose = approach(this.jumpPose, this.jumpTarget, 18, dt);
+    if (this.jumpTarget === 0 && Math.abs(this.jumpPose) < 0.005) this.jumpPose = 0;
   }
 
   private updateDance(now: number, dt: number) {

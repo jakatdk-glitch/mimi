@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
 import { availableMonitors, type Monitor } from '@tauri-apps/api/window';
 import { BASE, FEET, FLOOR_Y } from '../renderer';
 import type { RobotContext } from '../types';
@@ -7,26 +8,56 @@ const POS_KEY = 'mimi.position';
 const EDGE_MARGIN = 22; // в базовых единицах
 const GRAVITY = 2600; // базовых единиц / с²
 
-interface Rect {
+export interface Rect {
   x: number;
   y: number;
   w: number;
   h: number;
 }
 
+/** видимая рамка чужого окна, физические пиксели */
+export interface WinRect extends Rect {
+  hwnd: number;
+}
+
+/** на чём стоит робот: панель задач (низ рабочей области) или заголовок окна */
+export interface Surface {
+  left: number;
+  right: number;
+  /** линия, на которой стоят ноги */
+  y: number;
+  perch: WinRect | null;
+  /** рабочая область монитора */
+  area: Rect;
+}
+
 export interface EdgeControl {
   /** заново приземлить робота (после смены размера и т.п.) */
   resettle(): void;
+  /** стоит на опоре: его не держат и он не падает */
+  readonly settled: boolean;
+  surface(): Surface | null;
+  /** встал на окно (после прыжка) или на пол; x — где сейчас левый край окна робота */
+  land(perch: WinRect | null, x?: number): void;
+  /** переставить робота по опоре (ходьба): x — левый край окна робота */
+  place(x: number): void;
+  /** упасть с текущего места под действием гравитации */
+  fall(): void;
+  /** проверить, не стоит ли у края (после прогулки) */
+  checkEdge(): void;
   dispose(): void;
 }
 
 /**
- * Перенос окна, гравитация с отскоком до панели задач и «боязнь высоты»:
- * робот пугается, если стоит у края рабочей области или свисает за него.
+ * Перенос окна, гравитация с отскоком до панели задач или заголовка окна и «боязнь высоты»:
+ * робот пугается, если стоит у края опоры или свисает за него.
+ * Если окно, на котором он сидит, закрыли, свернули или загородили — падает.
  */
 export function setupEdge(ctx: RobotContext): EdgeControl {
   const { tracker, brain, renderer } = ctx;
-  if (!tracker) return { resettle() {}, dispose() {} };
+  if (!tracker) {
+    return { resettle() {}, settled: false, surface: () => null, land() {}, place() {}, fall() {}, checkEdge() {}, dispose() {} };
+  }
 
   let monitors: Monitor[] = [];
   let dragging = false;
@@ -37,6 +68,13 @@ export function setupEdge(ctx: RobotContext): EdgeControl {
   let atEdge = false;
   let edgeTimer = 0;
   let disposed = false;
+  let perch: WinRect | null = null;
+  /** где робот стоит на окне: левый край робота минус левый край окна */
+  let offset = 0;
+  /** номер падения: новое падение (или перенос) отменяет ожидание предыдущего */
+  let fallSeq = 0;
+  /** ждём ответа, есть ли под ногами окно */
+  let fallPending = false;
 
   const refreshMonitors = async () => {
     try {
@@ -71,19 +109,35 @@ export function setupEdge(ctx: RobotContext): EdgeControl {
     localStorage.setItem(POS_KEY, JSON.stringify({ x: tracker.x, y: tracker.y }));
   };
 
+  // x передаём явно: tracker.x могут откатить запоздавшие события о перемещении окна
+  const setPerch = (r: WinRect | null, x = tracker.x) => {
+    perch = r;
+    if (r) offset = x - r.x;
+    // точка чуть ниже верхнего края окна под ногами: по ней Rust понимает, что окно загородили
+    const spot = r ? { hwnd: r.hwnd, offsetX: Math.round(offset + (BASE / 2) * tracker.k), offsetY: 6 } : null;
+    void invoke('watch_perch', { spot }).catch(() => {});
+  };
+
+  const surface = (): Surface | null => {
+    const c = center();
+    const area = workAreaAt(c.x, c.y);
+    if (!area) return null;
+    if (perch) return { left: perch.x, right: perch.x + perch.w, y: perch.y, perch, area };
+    return { left: area.x, right: area.x + area.w, y: area.y + area.h, perch: null, area };
+  };
+
   // ----- край / высота -----
   const checkEdge = () => {
-    const c = center();
-    const wa = workAreaAt(c.x, c.y);
-    if (!wa) return;
+    const sf = surface();
+    if (!sf) return;
     const k = tracker.k;
     const feetL = tracker.x + FEET.left * k;
     const feetR = tracker.x + FEET.right * k;
     const feetY = tracker.y + FLOOR_Y * k;
     const margin = EDGE_MARGIN * k;
-    const hanging = feetL < wa.x || feetR > wa.x + wa.w || feetY > wa.y + wa.h + 2;
-    const nearSide = feetL - wa.x < margin || wa.x + wa.w - feetR < margin;
-    const nearBottom = !ctx.settings().gravity && wa.y + wa.h - feetY < margin * 2;
+    const hanging = feetL < sf.left || feetR > sf.right || feetY > sf.y + 2;
+    const nearSide = feetL - sf.left < margin || sf.right - feetR < margin;
+    const nearBottom = !perch && !ctx.settings().gravity && sf.y - feetY < margin * 2;
     const now = hanging || nearSide || nearBottom;
 
     if (now && !atEdge) {
@@ -98,7 +152,7 @@ export function setupEdge(ctx: RobotContext): EdgeControl {
     atEdge = now;
 
     if (now) {
-      const leftSide = feetL - wa.x < wa.x + wa.w - feetR;
+      const leftSide = feetL - sf.left < sf.right - feetR;
       renderer.setGazeBias(leftSide ? -12 : 12, 10);
     } else {
       renderer.setGazeBias(0, 0);
@@ -112,8 +166,10 @@ export function setupEdge(ctx: RobotContext): EdgeControl {
     brain.setCondition('fall', null);
   };
 
-  const fall = () => {
+  const fall = async () => {
     stopFall();
+    const seq = ++fallSeq;
+    if (perch) setPerch(null);
     const c = center();
     const wa = workAreaAt(c.x, c.y);
     if (!wa) return checkEdge();
@@ -125,10 +181,29 @@ export function setupEdge(ctx: RobotContext): EdgeControl {
     if (x + half < wa.x) x = wa.x - half;
     if (x + half > wa.x + wa.w) x = wa.x + wa.w - half;
 
-    const floor = floorFor(wa);
+    // может, под ногами чьё-то окно — тогда приземлимся на его заголовок
+    let floor = floorFor(wa);
+    let target: WinRect | null = null;
+    fallPending = true;
+    try {
+      const feetY = tracker.y + FLOOR_Y * k;
+      const below = await invoke<WinRect | null>('surface_below', { x: Math.round(x + half), y: Math.round(feetY - 2) });
+      // голова должна помещаться на экране, а заголовок — быть выше панели задач
+      const top = below ? below.y - FLOOR_Y * k : 0;
+      if (below && top >= wa.y && top < floor) {
+        floor = top;
+        target = below;
+      }
+    } catch {
+      // без Rust-части падаем на панель задач
+    }
+    if (seq === fallSeq) fallPending = false;
+    if (seq !== fallSeq || disposed || dragging) return;
+
     let y = tracker.y;
     if (y >= floor - 1) {
       void tracker.moveTo(x, floor).then(() => {
+        setPerch(target, x);
         savePosition();
         checkEdge();
       });
@@ -168,6 +243,7 @@ export function setupEdge(ctx: RobotContext): EdgeControl {
         } else {
           void tracker.moveTo(x, y);
           stopFall();
+          setPerch(target, x);
           savePosition();
           checkEdge();
           return;
@@ -200,7 +276,7 @@ export function setupEdge(ctx: RobotContext): EdgeControl {
     if (performance.now() - dragStart > 1000) brain.react('relaxed');
     await refreshMonitors();
     savePosition();
-    if (ctx.settings().gravity) fall();
+    if (ctx.settings().gravity) void fall();
     else checkEdge();
   };
 
@@ -210,7 +286,10 @@ export function setupEdge(ctx: RobotContext): EdgeControl {
       // как настоящий Eilik: когда его поднимают, пугается, а если долго держать — плачет
       dragging = true;
       dragStart = performance.now();
+      fallSeq++;
+      fallPending = false;
       stopFall();
+      if (perch) setPerch(null);
       brain.react('startled');
       brain.setCondition('carry', 'scared', 0.6);
       clearTimeout(carryTimer);
@@ -232,6 +311,31 @@ export function setupEdge(ctx: RobotContext): EdgeControl {
 
   const offResize = tracker.onResize(() => resettle());
 
+  // окно под роботом сдвинули — едем вместе с ним; закрыли, свернули или загородили — падаем
+  const unlisten = [
+    listen<WinRect>('perch-moved', ({ payload: r }) => {
+      if (!perch || r.hwnd !== perch.hwnd || dragging || falling) return;
+      perch = r;
+      const k = tracker.k;
+      const x = r.x + offset;
+      const cx = x + (BASE / 2) * k;
+      const area = workAreaAt(cx, r.y);
+      // окно развернули на весь экран или сузили так, что робот повис в воздухе
+      if (cx < r.x || cx > r.x + r.w || (area && r.y - FLOOR_Y * k < area.y)) {
+        brain.react('startled');
+        void fall();
+        return;
+      }
+      void tracker.moveTo(x, r.y - FLOOR_Y * k);
+    }),
+    listen('perch-lost', () => {
+      if (!perch || dragging) return;
+      perch = null;
+      brain.react('startled');
+      void fall();
+    }),
+  ];
+
   // ----- старт: восстановить позицию или встать в правый нижний угол -----
   const init = async () => {
     await refreshMonitors();
@@ -252,6 +356,7 @@ export function setupEdge(ctx: RobotContext): EdgeControl {
           pos!.y + (BASE / 2) * k >= m.position.y &&
           pos!.y + (BASE / 2) * k <= m.position.y + m.size.height,
       );
+    if (disposed) return;
     if (pos && fits) {
       await tracker.moveTo(pos.x, pos.y);
     } else {
@@ -265,7 +370,7 @@ export function setupEdge(ctx: RobotContext): EdgeControl {
       }
     }
     if (disposed) return;
-    if (ctx.settings().gravity) fall();
+    if (ctx.settings().gravity) void fall();
     else checkEdge();
   };
   void init();
@@ -276,15 +381,38 @@ export function setupEdge(ctx: RobotContext): EdgeControl {
     resettleTimer = window.setTimeout(async () => {
       if (dragging) return;
       await refreshMonitors();
-      if (ctx.settings().gravity) fall();
-      else checkEdge();
+      if (ctx.settings().gravity) void fall();
+      else {
+        if (perch) setPerch(null);
+        checkEdge();
+      }
     }, 150);
   }
 
   return {
     resettle,
+    get settled() {
+      return !dragging && !falling && !fallPending && !disposed;
+    },
+    surface,
+    land(r, x) {
+      setPerch(r, x);
+      savePosition();
+      checkEdge();
+    },
+    place(x) {
+      const sf = surface();
+      if (!sf) return;
+      if (perch) offset = x - perch.x;
+      void tracker.moveTo(x, sf.y - FLOOR_Y * tracker.k);
+    },
+    fall: () => void fall(),
+    checkEdge,
     dispose() {
       disposed = true;
+      fallSeq++;
+      if (perch) setPerch(null);
+      for (const p of unlisten) void p.then((un) => un());
       offMove();
       offResize();
       stopFall();

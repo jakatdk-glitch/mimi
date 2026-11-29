@@ -24,6 +24,8 @@ export interface Settings {
   noFlashes: boolean;
   /** прятаться, когда игра или видео на весь экран */
   hideInFullscreen: boolean;
+  /** сам гуляет по панели задач и забирается на окна */
+  walkAround: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -42,6 +44,7 @@ export const DEFAULT_SETTINGS: Settings = {
   birthday: '',
   noFlashes: false,
   hideInFullscreen: true,
+  walkAround: true,
 };
 
 export const EYE_COLORS = ['#3ef0ff', '#5cffa8', '#ffd23e', '#ff7ad9', '#b48cff', '#ffffff'];

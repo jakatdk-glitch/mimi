@@ -1,3 +1,4 @@
+import { getVersion } from '@tauri-apps/api/app';
 import { invoke } from '@tauri-apps/api/core';
 import { emit, listen } from '@tauri-apps/api/event';
 import { disable as disableAutostart, enable as enableAutostart, isEnabled as autostartEnabled } from '@tauri-apps/plugin-autostart';
@@ -47,6 +48,82 @@ function AudioMeter({ sensitivity }: { sensitivity: number }) {
       <div className={`meter-fill ${level > thr ? 'loud' : ''}`} style={{ width: `${pos(level)}%` }} />
       <div className="meter-thr" style={{ left: `${pos(thr)}%` }} />
     </div>
+  );
+}
+
+interface UpdateInfo {
+  version: string;
+  notes: string | null;
+}
+
+type UpdateStatus =
+  | { kind: 'idle' }
+  | { kind: 'checking' }
+  | { kind: 'latest' }
+  | { kind: 'available'; info: UpdateInfo }
+  | { kind: 'installing' }
+  | { kind: 'error'; message: string };
+
+function Updates() {
+  const [version, setVersion] = useState('');
+  const [status, setStatus] = useState<UpdateStatus>({ kind: 'idle' });
+
+  useEffect(() => {
+    if (!IS_TAURI) return;
+    getVersion().then(setVersion, () => {});
+    // фоновая проверка в Rust нашла новую версию
+    const un = listen<UpdateInfo>('update-available', ({ payload }) => setStatus({ kind: 'available', info: payload }));
+    return () => void un.then((f) => f());
+  }, []);
+
+  const check = async () => {
+    setStatus({ kind: 'checking' });
+    try {
+      const info = await invoke<UpdateInfo | null>('check_update');
+      setStatus(info ? { kind: 'available', info } : { kind: 'latest' });
+    } catch (e) {
+      setStatus({ kind: 'error', message: String(e) });
+    }
+  };
+
+  const install = async () => {
+    setStatus({ kind: 'installing' });
+    try {
+      // при успехе приложение закроется, и установщик запустит новую версию
+      await invoke('install_update');
+    } catch (e) {
+      setStatus({ kind: 'error', message: String(e) });
+    }
+  };
+
+  const hint: Record<UpdateStatus['kind'], string> = {
+    idle: 'проверяются сами раз в несколько часов',
+    checking: 'проверяю…',
+    latest: 'у вас последняя версия',
+    available: status.kind === 'available' ? `вышла версия ${status.info.version}` : '',
+    installing: 'скачиваю, потом Mimi перезапустится…',
+    error: status.kind === 'error' ? `не получилось: ${status.message}` : '',
+  };
+
+  return (
+    <>
+      <div className="row">
+        <span className="row-label">
+          {version ? `Mimi ${version}` : 'Mimi'}
+          <small>{hint[status.kind]}</small>
+        </span>
+        <span className="row-control">
+          {status.kind === 'available' ? (
+            <button className="btn primary" onClick={() => void install()}>Установить</button>
+          ) : (
+            <button className="btn" disabled={!IS_TAURI || status.kind === 'checking' || status.kind === 'installing'} onClick={() => void check()}>
+              Проверить
+            </button>
+          )}
+        </span>
+      </div>
+      {status.kind === 'available' && status.info.notes && <p className="notes">{status.info.notes}</p>}
+    </>
   );
 }
 
@@ -155,6 +232,11 @@ export default function SettingsApp() {
         <Row label="Запускать с Windows">
           <input type="checkbox" disabled={autostart === null} checked={!!autostart} onChange={(e) => void toggleAutostart(e.target.checked)} />
         </Row>
+      </section>
+
+      <section>
+        <h2>Обновления</h2>
+        <Updates />
       </section>
 
       <section>

@@ -9,6 +9,7 @@ pub struct TrayItems {
     mute: CheckMenuItem<Wry>,
     dnd: CheckMenuItem<Wry>,
     autostart: CheckMenuItem<Wry>,
+    update: MenuItem<Wry>,
 }
 
 #[derive(Clone, Serialize)]
@@ -26,6 +27,7 @@ pub fn setup(app: &App) -> tauri::Result<()> {
     let autostart =
         CheckMenuItem::with_id(app, "autostart", "Запускать с Windows", true, autostart_on, None::<&str>)?;
     let settings = MenuItem::with_id(app, "settings", "Настройки…", true, None::<&str>)?;
+    let update = MenuItem::with_id(app, "update", "Проверить обновления", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Выход", true, None::<&str>)?;
 
     let menu = Menu::with_items(
@@ -38,6 +40,7 @@ pub fn setup(app: &App) -> tauri::Result<()> {
             &autostart,
             &PredefinedMenuItem::separator(app)?,
             &settings,
+            &update,
             &quit,
         ],
     )?;
@@ -46,6 +49,7 @@ pub fn setup(app: &App) -> tauri::Result<()> {
         mute: mute.clone(),
         dnd: dnd.clone(),
         autostart: autostart.clone(),
+        update: update.clone(),
     });
 
     let mut builder = TrayIconBuilder::with_id("main")
@@ -70,6 +74,7 @@ pub fn setup(app: &App) -> tauri::Result<()> {
             "settings" => {
                 let _ = crate::open_settings_window(app);
             }
+            "update" => crate::updater::tray_clicked(app),
             "quit" => crate::quit_with_farewell(app),
             _ => {}
         })
@@ -93,6 +98,19 @@ pub fn setup(app: &App) -> tauri::Result<()> {
 fn emit_check(app: &AppHandle, action: &'static str, item: &CheckMenuItem<Wry>) {
     let checked = item.is_checked().unwrap_or(false);
     let _ = app.emit_to("main", "tray", TrayEvent { action, checked });
+}
+
+/// Текст пункта обновлений: «Проверить обновления» или «Обновить до X…».
+pub fn set_update_label(app: &AppHandle, text: &str) {
+    if let Some(items) = app.try_state::<TrayItems>() {
+        let _ = items.update.set_text(text);
+    }
+}
+
+pub fn set_tooltip(app: &AppHandle, text: &str) {
+    if let Some(tray) = app.tray_by_id("main") {
+        let _ = tray.set_tooltip(Some(text));
+    }
 }
 
 /// Фронтенд сообщает актуальное состояние, чтобы галочки в трее не расходились с настройками.

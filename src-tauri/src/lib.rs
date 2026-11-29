@@ -1,6 +1,7 @@
 mod audio;
 mod system;
 mod tray;
+mod updater;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -29,7 +30,7 @@ pub(crate) fn open_settings_window(app: &AppHandle) -> tauri::Result<()> {
 }
 
 /// Сколько длится сценка прощания, прежде чем окно спрячется или приложение закроется.
-const FAREWELL: std::time::Duration = std::time::Duration::from_millis(1500);
+pub(crate) const FAREWELL: std::time::Duration = std::time::Duration::from_millis(1500);
 
 pub(crate) fn toggle_main_window(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
@@ -100,11 +101,14 @@ pub fn run() {
             }
         }))
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, None))
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
             open_settings,
             mouse_down,
             set_audio_enabled,
-            tray::sync_tray
+            tray::sync_tray,
+            updater::check_update,
+            updater::install_update
         ])
         .setup(|app| {
             tray::setup(app)?;
@@ -114,6 +118,7 @@ pub fn run() {
             audio::start(app.handle().clone(), enabled);
             system::start(app.handle().clone());
             system::watch_fullscreen(app.handle().clone());
+            updater::start(app.handle().clone());
 
             // Alt+F4 по роботу прячет его в трей, а не закрывает приложение.
             if let Some(main) = app.get_webview_window("main") {

@@ -32,7 +32,9 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis"],
+    "targets": [
+      "nsis"
+    ],
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -42,8 +44,23 @@
     ],
     "windows": {
       "nsis": {
-        "languages": ["Russian", "English"],
+        "languages": [
+          "Russian",
+          "English"
+        ],
         "displayLanguageSelector": false
+      }
+    },
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDk0OUQxOEQ4M0JEMkZENDMKUldSRC9kSTcyQmlkbFAwblZyeExNb2M4RFdxUHd1RkN4NXdCY3RRVThTSEhoOEZlRUdSMlNzZ0MK",
+      "endpoints": [
+        "https://github.com/jakatdk-glitch/mimi-releases/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
       }
     }
   }

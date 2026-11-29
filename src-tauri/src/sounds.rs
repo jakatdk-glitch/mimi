@@ -2,7 +2,7 @@
 //! Имя файла — имя звука (например, happy.ogg, greeting.wav, bang-2.mp3); если записи нет,
 //! фронтенд синтезирует звук сам.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use tauri::{AppHandle, Manager};
 
@@ -51,6 +51,32 @@ pub fn open_sounds_folder(app: AppHandle, names: Vec<String>, help: String) -> R
     text.push_str(&names.join("\r\n"));
     text.push_str("\r\n");
     std::fs::write(d.join("sounds.txt"), text).map_err(|e| e.to_string())?;
-    std::process::Command::new("explorer").arg(&d).spawn().map_err(|e| e.to_string())?;
-    Ok(())
+    open_folder(&d)
+}
+
+/// Открыть папку в Проводнике так же, как двойным щелчком. Запуск explorer.exe с путём
+/// в аргументах здесь ненадёжен: Проводник отвечает «Расположение недоступно».
+#[cfg(windows)]
+fn open_folder(path: &Path) -> Result<(), String> {
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::UI::Shell::ShellExecuteW;
+    use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+    let wide = |s: &std::ffi::OsStr| s.encode_wide().chain(Some(0)).collect::<Vec<u16>>();
+    let verb = wide("open".as_ref());
+    let file = wide(path.as_os_str());
+    // SAFETY: строки оканчиваются нулём и живут до конца вызова.
+    let result = unsafe {
+        ShellExecuteW(std::ptr::null_mut(), verb.as_ptr(), file.as_ptr(), std::ptr::null(), std::ptr::null(), SW_SHOWNORMAL)
+    };
+    // по документации успех — значение больше 32
+    if result as isize > 32 {
+        Ok(())
+    } else {
+        Err(format!("ShellExecute: {}", result as isize))
+    }
+}
+
+#[cfg(not(windows))]
+fn open_folder(_path: &Path) -> Result<(), String> {
+    Err("only Windows".into())
 }

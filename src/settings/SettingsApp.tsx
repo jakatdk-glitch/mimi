@@ -279,7 +279,15 @@ function SoundFiles() {
   );
   return (
     <Row label={tr('Свои записи звуков', 'Recorded sounds')} hint={tr('вместо синтеза, если файл есть', 'used instead of synthesis when present')}>
-      <button className="btn" disabled={!IS_TAURI} onClick={() => void invoke('open_sounds_folder', { names: soundNames(), help })}>
+      <button
+        className="btn"
+        disabled={!IS_TAURI}
+        onClick={() =>
+          void invoke('open_sounds_folder', { names: soundNames(), help }).catch((e) =>
+            alert(`${tr('Не удалось открыть папку звуков', 'Could not open the sounds folder')}: ${e}`),
+          )
+        }
+      >
         {tr('Папка', 'Folder')}
       </button>
       <button className="btn" disabled={!IS_TAURI} onClick={() => void emit('sounds-reload')}>

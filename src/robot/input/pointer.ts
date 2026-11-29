@@ -112,6 +112,7 @@ export function setupPointer(ctx: RobotContext): () => void {
 
   const startPet = () => {
     petting = true;
+    ctx.bond.add(0.5);
     petStart = performance.now();
     brain.trigger('love', 3000);
     brain.adjustMood(0.08);
@@ -175,7 +176,7 @@ export function setupPointer(ctx: RobotContext): () => void {
     down = null;
     if (!wasDown || wasPetting) return;
     // мини-игра может забрать клик себе (например, выбор ручки)
-    if (ctx.game.onClick?.(wasDown.x, wasDown.y)) return;
+    if (ctx.game.onClick?.(wasDown.x, wasDown.y) || ctx.clickHook?.(wasDown.x, wasDown.y)) return;
     const now = performance.now();
     const double = now - lastClick < DOUBLE_CLICK_MS;
     lastClick = now;
@@ -191,12 +192,14 @@ export function setupPointer(ctx: RobotContext): () => void {
       brain.adjustMood(-0.1);
       return;
     }
-    // много тычков подряд: сначала раздражение, потом злость (если разрешена)
-    if (clicks.length >= 8 || (clicks.length >= 3 && brain.emotion === 'annoyed')) {
+    // много тычков подряд: сначала раздражение, потом злость (если разрешена);
+    // чем крепче дружба, тем больше терпения
+    const patience = Math.round(4 * ctx.bond.level);
+    if (clicks.length >= 8 + patience || (clicks.length >= 3 + patience && brain.emotion === 'annoyed')) {
       clicks = [];
       brain.trigger('angry', 2600, { then: { emotion: 'annoyed', ms: 1800 } });
       brain.adjustMood(-0.08);
-    } else if (clicks.length >= 5) {
+    } else if (clicks.length >= 5 + patience) {
       brain.trigger('annoyed', 2400);
       brain.adjustMood(-0.05);
     } else if (double && wasDown.zone === 'body') {

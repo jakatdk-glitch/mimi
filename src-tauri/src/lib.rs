@@ -13,6 +13,17 @@ use tauri_plugin_autostart::MacosLauncher;
 /// Включён ли анализ системного звука (выключается в «не беспокоить» и в настройках).
 pub struct AudioEnabled(pub Arc<AtomicBool>);
 
+/// Отладка: окна одного приложения обязаны иметь одинаковые аргументы WebView2, поэтому
+/// в отладочной сборке настройки и мячик берут их из MIMI_WEBVIEW_ARGS — тех же, что даны
+/// окну робота через `tauri dev --config` (например, порт удалённой отладки).
+fn dev_webview_args<'a>(b: WebviewWindowBuilder<'a, tauri::Wry, AppHandle>) -> WebviewWindowBuilder<'a, tauri::Wry, AppHandle> {
+    #[cfg(debug_assertions)]
+    if let Ok(args) = std::env::var("MIMI_WEBVIEW_ARGS") {
+        return b.additional_browser_args(&args);
+    }
+    b
+}
+
 pub(crate) fn open_settings_window(app: &AppHandle) -> tauri::Result<()> {
     if let Some(w) = app.get_webview_window("settings") {
         w.unminimize()?;
@@ -20,7 +31,7 @@ pub(crate) fn open_settings_window(app: &AppHandle) -> tauri::Result<()> {
         w.set_focus()?;
         return Ok(());
     }
-    WebviewWindowBuilder::new(app, "settings", WebviewUrl::App("settings.html".into()))
+    dev_webview_args(WebviewWindowBuilder::new(app, "settings", WebviewUrl::App("settings.html".into())))
         .title("Mimi — настройки")
         .inner_size(400.0, 640.0)
         .min_inner_size(360.0, 400.0)
@@ -80,7 +91,7 @@ async fn open_ball(app: AppHandle, x: i32, y: i32) -> Result<(), String> {
     let w = match app.get_webview_window("ball") {
         Some(w) => w,
         None => {
-            let w = WebviewWindowBuilder::new(&app, "ball", WebviewUrl::App("ball.html".into()))
+            let w = dev_webview_args(WebviewWindowBuilder::new(&app, "ball", WebviewUrl::App("ball.html".into())))
                 .title("Mimi — мячик")
                 // Windows не даёт окну быть уже ~136 px, поэтому окно больше мячика, а мячик в центре
                 .inner_size(144.0, 144.0)
@@ -168,6 +179,7 @@ pub fn run() {
             audio::start(app.handle().clone(), enabled);
             system::start(app.handle().clone());
             system::watch_fullscreen(app.handle().clone());
+            system::watch_typing(app.handle().clone());
             updater::start(app.handle().clone());
             perch::start(app.handle().clone());
 

@@ -1,6 +1,7 @@
 import type { WindowTracker } from '../platform/tauri';
 import type { Settings } from '../settings/settings';
 import type { Brain } from './brain';
+import type { Bond } from './life/bond';
 import type { RobotRenderer } from './renderer';
 import type { SoundFx } from './sound';
 
@@ -24,4 +25,10 @@ export interface RobotContext {
   game: GameState;
   /** где курсор на экране (физические пиксели); null, пока неизвестно */
   cursor: { x: number; y: number } | null;
+  /** привязанность к человеку */
+  bond: Bond;
+  /** тихий режим по причине (фокус, кино): робот молчит, не гуляет и не танцует */
+  setQuiet(reason: string, on: boolean): void;
+  /** клик по роботу вне игры (например, показать, сколько осталось фокуса); true — обработан */
+  clickHook: ((x: number, y: number) => boolean) | null;
 }

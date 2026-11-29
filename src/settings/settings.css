@@ -199,3 +199,12 @@ footer {
   line-height: 1.4;
   color: #8a96a8;
 }
+
+.hearts {
+  color: #ff7ad9;
+  letter-spacing: 2px;
+}
+
+.hearts-empty {
+  color: #3a4352;
+}

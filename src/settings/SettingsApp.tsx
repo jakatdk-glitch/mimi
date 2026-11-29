@@ -6,6 +6,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { IS_TAURI } from '../platform/tauri';
 import { DevPanel, type MetronomeState } from '../robot/DevPanel';
 import { AUDIO_EVENT, loudnessThreshold, type AudioFrame } from '../robot/input/audio';
+import { readBond } from '../robot/life/bond';
+import type { FocusState } from '../robot/life/focus';
 import { DEFAULT_SETTINGS, EYE_COLORS, loadSettings, onSettingsChanged, publishSettings, type Settings } from './settings';
 
 function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
@@ -127,6 +129,72 @@ function Updates() {
   );
 }
 
+function Friendship() {
+  const [bond] = useState(readBond);
+  const days = bond.days;
+  const word = days % 10 === 1 && days % 100 !== 11 ? 'день' : [2, 3, 4].includes(days % 10) && ![12, 13, 14].includes(days % 100) ? 'дня' : 'дней';
+  return (
+    <div className="row">
+      <span className="row-label">
+        Дружба
+        <small>растёт, когда вы рядом, гладите и играете</small>
+      </span>
+      <span className="row-control">
+        <span className="hearts" aria-label={`${bond.hearts} из 5`}>
+          {'♥'.repeat(bond.hearts)}
+          <span className="hearts-empty">{'♥'.repeat(5 - bond.hearts)}</span>
+        </span>
+        <output>
+          {days} {word}
+        </output>
+      </span>
+    </div>
+  );
+}
+
+function Pomodoro({ s, set }: { s: Settings; set: <K extends keyof Settings>(key: K, value: Settings[K]) => void }) {
+  const [state, setState] = useState<FocusState>({ phase: 'off', endsAt: 0 });
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    if (!IS_TAURI) return;
+    const un = listen<FocusState>('focus-state', ({ payload }) => setState(payload));
+    void emit('focus-query');
+    const t = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => {
+      void un.then((f) => f());
+      clearInterval(t);
+    };
+  }, []);
+  const left = Math.max(0, Math.round((state.endsAt - now) / 1000));
+  const status =
+    state.phase === 'focus'
+      ? `фокус, осталось ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`
+      : state.phase === 'break'
+        ? `перерыв, ещё ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`
+        : 'тихо сторожит, пока вы работаете, потом зовёт отдохнуть';
+  return (
+    <>
+      <div className="row">
+        <span className="row-label">
+          Помидорка
+          <small>{status}</small>
+        </span>
+        <span className="row-control">
+          <button className={`btn ${state.phase === 'off' ? 'primary' : ''}`} disabled={!IS_TAURI} onClick={() => void emit('focus', state.phase === 'off')}>
+            {state.phase === 'off' ? 'Начать' : 'Остановить'}
+          </button>
+        </span>
+      </div>
+      <Row label="Фокус">
+        <Slider value={s.focusMin} min={10} max={60} step={5} onChange={(v) => set('focusMin', v)} format={(v) => `${v} мин`} />
+      </Row>
+      <Row label="Перерыв">
+        <Slider value={s.breakMin} min={3} max={20} step={1} onChange={(v) => set('breakMin', v)} format={(v) => `${v} мин`} />
+      </Row>
+    </>
+  );
+}
+
 export default function SettingsApp() {
   const [s, setS] = useState<Settings>(loadSettings);
   const [autostart, setAutostart] = useState<boolean | null>(null);
@@ -205,6 +273,12 @@ export default function SettingsApp() {
       </section>
 
       <section>
+        <h2>Mimi и вы</h2>
+        <Friendship />
+        <Pomodoro s={s} set={set} />
+      </section>
+
+      <section>
         <h2>Игры</h2>
         <p className="hint">
           Угадай руку — щёлкните по ручке, где звёздочка. Поймай курсор — 30 секунд Mimi ловит курсор головой. Мячик бросайте мышью, правый
@@ -239,7 +313,10 @@ export default function SettingsApp() {
         <Row label="Без вспышек" hint="для тех, кому неприятно мерцание">
           <input type="checkbox" checked={s.noFlashes} onChange={(e) => set('noFlashes', e.target.checked)} />
         </Row>
-        <Row label="Прятаться в играх и видео" hint="когда что-то открыто на весь экран">
+        <Row label="Смотреть видео с попкорном" hint="видео на весь экран: остаётся рядом и жуёт попкорн">
+          <input type="checkbox" checked={s.popcorn} onChange={(e) => set('popcorn', e.target.checked)} />
+        </Row>
+        <Row label="Прятаться в играх" hint="когда игра (или видео без попкорна) на весь экран">
           <input type="checkbox" checked={s.hideInFullscreen} onChange={(e) => set('hideInFullscreen', e.target.checked)} />
         </Row>
         <Row label="Не беспокоить" hint="спит и ни на что не реагирует">

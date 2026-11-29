@@ -8,6 +8,7 @@ use tauri_plugin_autostart::ManagerExt;
 pub struct TrayItems {
     mute: CheckMenuItem<Wry>,
     dnd: CheckMenuItem<Wry>,
+    focus: CheckMenuItem<Wry>,
     autostart: CheckMenuItem<Wry>,
     update: MenuItem<Wry>,
 }
@@ -24,6 +25,7 @@ pub fn setup(app: &App) -> tauri::Result<()> {
     let toggle = MenuItem::with_id(app, "toggle", "Показать / скрыть", true, None::<&str>)?;
     let mute = CheckMenuItem::with_id(app, "mute", "Без звука", true, false, None::<&str>)?;
     let dnd = CheckMenuItem::with_id(app, "dnd", "Не беспокоить", true, false, None::<&str>)?;
+    let focus = CheckMenuItem::with_id(app, "focus", "Помидорка (фокус)", true, false, None::<&str>)?;
     let autostart =
         CheckMenuItem::with_id(app, "autostart", "Запускать с Windows", true, autostart_on, None::<&str>)?;
     let games = Submenu::with_items(
@@ -48,6 +50,7 @@ pub fn setup(app: &App) -> tauri::Result<()> {
             &PredefinedMenuItem::separator(app)?,
             &mute,
             &dnd,
+            &focus,
             &autostart,
             &PredefinedMenuItem::separator(app)?,
             &settings,
@@ -59,6 +62,7 @@ pub fn setup(app: &App) -> tauri::Result<()> {
     app.manage(TrayItems {
         mute: mute.clone(),
         dnd: dnd.clone(),
+        focus: focus.clone(),
         autostart: autostart.clone(),
         update: update.clone(),
     });
@@ -71,6 +75,7 @@ pub fn setup(app: &App) -> tauri::Result<()> {
             "toggle" => crate::toggle_main_window(app),
             "mute" => emit_check(app, "mute", &mute),
             "dnd" => emit_check(app, "dnd", &dnd),
+            "focus" => emit_check(app, "focus", &focus),
             "autostart" => {
                 let on = autostart.is_checked().unwrap_or(false);
                 let result = if on {
@@ -133,6 +138,7 @@ pub fn sync_tray(
     items: tauri::State<'_, TrayItems>,
     mute: Option<bool>,
     dnd: Option<bool>,
+    focus: Option<bool>,
     autostart: Option<bool>,
 ) -> Result<(), String> {
     let set = |item: &CheckMenuItem<Wry>, v: Option<bool>| match v {
@@ -141,5 +147,6 @@ pub fn sync_tray(
     };
     set(&items.mute, mute)?;
     set(&items.dnd, dnd)?;
+    set(&items.focus, focus)?;
     set(&items.autostart, autostart)
 }

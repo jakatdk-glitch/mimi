@@ -55,6 +55,8 @@ type ReactListener = (r: ReactionName, intensity: number) => void;
 type SceneListener = (s: SceneName, data: SceneData) => void;
 
 const AMBIENT: SceneName[] = ['fly', 'pingpong', 'sneeze'];
+/** что можно показать в тихом режиме */
+const QUIET_SCENES: SceneName[] = ['score', 'popcorn'];
 
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 
@@ -64,6 +66,12 @@ export class Brain {
   sleepAfterMs = 3 * 60_000;
   /** можно ли злиться (как переключатель злости у настоящего Eilik) */
   allowAnger = true;
+  /** к какому настроению оно само возвращается (растёт с привязанностью) */
+  moodBase = 0.5;
+  /** множитель времени до сна: вечером и ночью засыпает быстрее, утром — позже */
+  sleepFactor = 1;
+  /** тихий режим (фокус, кино): никаких своих мыслей и сценок, кроме разрешённых */
+  quiet = false;
 
   private transients: Transient[] = [];
   private conditions = new Map<string, { emotion: EmotionName; intensity: number }>();
@@ -115,6 +123,7 @@ export class Brain {
   /** сценка «экрана-театра» (взрыв, муха, конфетти…) */
   scene(name: SceneName, data: SceneData = {}) {
     if (this.dnd) return;
+    if (this.quiet && !QUIET_SCENES.includes(name)) return;
     for (const fn of this.sceneListeners) fn(name, data);
   }
 
@@ -202,13 +211,14 @@ export class Brain {
       }
     }
 
-    // скука медленно тянет настроение к нейтральному
-    this.mood += (0.5 - this.mood) * 0.0004;
+    // скука медленно тянет настроение к обычному (с привязанностью оно выше)
+    this.mood += (this.moodBase - this.mood) * 0.0004;
 
     // засыпание при долгом отсутствии активности
     const idleFor = now - this.lastActivity;
+    const sleepAfter = this.sleepAfterMs * this.sleepFactor;
     const tired: EmotionName | null =
-      idleFor > this.sleepAfterMs + DEEP_SLEEP_AFTER_MS ? 'sleep' : idleFor > this.sleepAfterMs ? 'sleepy' : null;
+      idleFor > sleepAfter + DEEP_SLEEP_AFTER_MS ? 'sleep' : idleFor > sleepAfter ? 'sleepy' : null;
     if ((this.conditions.get('tired')?.emotion ?? null) !== tired) {
       if (tired) this.conditions.set('tired', { emotion: tired, intensity: 1 });
       else this.conditions.delete('tired');
@@ -216,7 +226,7 @@ export class Brain {
     }
 
     // настроение влияет на то, чем робот занят, пока ничего не происходит
-    if (this.current === 'idle' && now >= this.nextIdleThought) {
+    if (this.current === 'idle' && !this.quiet && now >= this.nextIdleThought) {
       this.nextIdleThought = now + rand(10_000, 24_000);
       const r = Math.random();
       // робот развлекает себя сам: муха, пинг-понг, чих

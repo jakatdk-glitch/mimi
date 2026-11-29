@@ -9,6 +9,7 @@
 import { backOut, blinkAt, clamp01, hold, hop, noise, pulse, ramp, smooth } from './anim';
 import { CX, CY, FACE, TAU, popText, star, tri } from './sceneKit';
 import { WAVE2 } from './scenes2';
+import { WAVE3 } from './scenes3';
 import type { EmotionName, SceneName } from './emotions';
 import type { Overlay } from './expressions';
 
@@ -632,4 +633,4 @@ const WAVE1: Partial<Record<SceneName, Scene>> = {
   },
 };
 
-export const SCENES = { ...WAVE1, ...WAVE2 } as Record<SceneName, Scene>;
+export const SCENES = { ...WAVE1, ...WAVE2, ...WAVE3 } as Record<SceneName, Scene>;

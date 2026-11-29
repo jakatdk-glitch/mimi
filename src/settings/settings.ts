@@ -26,6 +26,11 @@ export interface Settings {
   hideInFullscreen: boolean;
   /** сам гуляет по панели задач и забирается на окна */
   walkAround: boolean;
+  /** видео на весь экран: остаётся и жуёт попкорн (иначе прячется, если включено hideInFullscreen) */
+  popcorn: boolean;
+  /** помидорка: минуты фокуса и перерыва */
+  focusMin: number;
+  breakMin: number;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -45,6 +50,9 @@ export const DEFAULT_SETTINGS: Settings = {
   noFlashes: false,
   hideInFullscreen: true,
   walkAround: true,
+  popcorn: true,
+  focusMin: 25,
+  breakMin: 5,
 };
 
 export const EYE_COLORS = ['#3ef0ff', '#5cffa8', '#ffd23e', '#ff7ad9', '#b48cff', '#ffffff'];

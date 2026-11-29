@@ -232,7 +232,7 @@ export function setupWalk(ctx: RobotContext, edge: EdgeControl): WalkControl {
 
   const decide = async () => {
     const sf = edge.surface();
-    if (!busy && !ctx.game.active && sf && edge.settled && START.includes(brain.emotion) && allowed() && !brain.asleep) {
+    if (!busy && !ctx.game.active && !brain.quiet && sf && edge.settled && START.includes(brain.emotion) && allowed() && !brain.asleep) {
       const r = Math.random();
       if (sf.perch) {
         if (r < 0.45) await run('stroll');

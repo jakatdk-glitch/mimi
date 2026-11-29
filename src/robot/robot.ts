@@ -13,6 +13,8 @@ import { setupPointer } from './input/pointer';
 import { setupShake } from './input/shake';
 import { setupWalk } from './input/walk';
 import { setupGames } from './games';
+import { setupLife, type LifeControl } from './life';
+import { Bond } from './life/bond';
 import { BASE, type RobotRenderer } from './renderer';
 import { SoundFx } from './sound';
 import type { RobotContext } from './types';
@@ -31,8 +33,14 @@ export interface MetronomeEvent {
 }
 
 interface TrayEvent {
-  action: 'mute' | 'dnd';
+  action: 'mute' | 'dnd' | 'focus';
   checked: boolean;
+}
+
+interface FullscreenEvent {
+  full: boolean;
+  /** похоже на видео (браузер, плеер), а не на игру */
+  video: boolean;
 }
 
 /** Собирает рендерер, мозг, звуки и все входы в одно целое. */
@@ -43,6 +51,8 @@ export function createRobot(
 ): Robot {
   const brain = new Brain();
   const sound = new SoundFx();
+  const bond = new Bond();
+  const quietReasons = new Set<string>();
   let settings = loadSettings();
   let disposed = false;
   const cleanups: (() => void)[] = [() => brain.dispose()];
@@ -94,6 +104,7 @@ export function createRobot(
   let audio: ReturnType<typeof setupAudio> | null = null;
   let edge: ReturnType<typeof setupEdge> | null = null;
   let tracker: WindowTracker | null = null;
+  let life: LifeControl | null = null;
 
   const apply = (s: Settings, prev: Settings | null) => {
     settings = s;
@@ -101,11 +112,13 @@ export function createRobot(
     renderer.setFollowEnabled(s.followCursor);
     renderer.setCalm(s.noFlashes);
     sound.volume = s.volume;
-    sound.muted = s.muted || s.dnd;
+    sound.muted = s.muted || s.dnd || quietReasons.size > 0;
+    // с привязанностью настроение само держится повыше
+    brain.moodBase = 0.5 + 0.2 * bond.level;
     brain.sleepAfterMs = s.sleepAfterMin * 60_000;
     brain.allowAnger = s.allowAnger;
     brain.setDnd(s.dnd);
-    audio?.setEnabled(s.musicEnabled && !s.dnd);
+    audio?.setEnabled(s.musicEnabled && !s.dnd && quietReasons.size === 0);
     if (tracker && (!prev || prev.size !== s.size)) {
       void tracker.win.setSize(new LogicalSize(BASE * s.size, BASE * s.size));
     }
@@ -150,6 +163,14 @@ export function createRobot(
     settings: () => settings,
     game: { active: null, onClick: null },
     cursor: null,
+    bond,
+    setQuiet(reason, on) {
+      if (on) quietReasons.add(reason);
+      else quietReasons.delete(reason);
+      brain.quiet = quietReasons.size > 0;
+      apply(settings, settings);
+    },
+    clickHook: null,
   };
 
   const init = async () => {
@@ -162,6 +183,7 @@ export function createRobot(
       const offTray = await listen<TrayEvent>('tray', ({ payload }) => {
         if (payload.action === 'mute') update({ muted: payload.checked });
         if (payload.action === 'dnd') update({ dnd: payload.checked });
+        if (payload.action === 'focus') life?.focus.set(payload.checked);
       });
       const offDebug = await listen<EmotionName>('debug-emotion', ({ payload }) =>
         brain.trigger(payload, 4000, { force: true }),
@@ -177,20 +199,32 @@ export function createRobot(
       // трей: прощание перед выходом или скрытием, приветствие при показе
       const offFarewell = await listen('farewell', () => brain.react('goodbye'));
       const offHello = await listen('hello', () => brain.react('greeting'));
-      // игра или видео на весь экран: прячемся и ничего не считаем, чтобы не мешать и не тратить ресурсы
+      // на весь экран: видео — смотрим вместе с попкорном, игра — прячемся и ничего не считаем,
+      // чтобы не мешать и не тратить ресурсы
       let hiddenByFullscreen = false;
-      const offFullscreen = await listen<boolean>('fullscreen', async ({ payload: full }) => {
+      let watchingVideo = false;
+      const offFullscreen = await listen<FullscreenEvent>('fullscreen', async ({ payload }) => {
         const win = tracker!.win;
-        if (full && settings.hideInFullscreen && (await win.isVisible())) {
+        const popcorn = payload.full && payload.video && settings.popcorn;
+        if (popcorn && !watchingVideo && !hiddenByFullscreen && (await win.isVisible())) {
+          watchingVideo = true;
+          ctx.setQuiet('video', true);
+          renderer.playScene('popcorn');
+        } else if (!popcorn && watchingVideo) {
+          watchingVideo = false;
+          renderer.stopScene('popcorn');
+          ctx.setQuiet('video', false);
+        }
+        if (payload.full && !popcorn && settings.hideInFullscreen && (await win.isVisible())) {
           hiddenByFullscreen = true;
           renderer.stop();
           audio?.setEnabled(false);
           await win.hide();
-        } else if (!full && hiddenByFullscreen) {
+        } else if (!payload.full && hiddenByFullscreen) {
           hiddenByFullscreen = false;
           await win.show();
           renderer.start();
-          audio?.setEnabled(settings.musicEnabled && !settings.dnd);
+          apply(settings, settings);
         }
       });
       // датчики компьютера: перегрев и батарейка
@@ -222,7 +256,8 @@ export function createRobot(
     cleanups.push(setupPointer(ctx), setupShake(ctx), setupFeed(ctx));
     edge = setupEdge(ctx);
     const walk = setupWalk(ctx, edge);
-    cleanups.push(() => walk.dispose(), setupGames(ctx, edge, walk));
+    life = setupLife(ctx);
+    cleanups.push(() => walk.dispose(), setupGames(ctx, edge, walk), () => life?.dispose());
     // для отладки через инструменты разработчика: window.mimi.brain.emotion и т.п.
     if (import.meta.env.DEV) Object.assign(window, { mimi: { brain, renderer, edge, tracker, ctx } });
     audio = setupAudio(ctx);

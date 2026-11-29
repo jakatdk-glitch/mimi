@@ -1,6 +1,7 @@
-//! Простые датчики компьютера для реакций робота: загрузка процессора и заряд батареи.
+//! Простые датчики компьютера для реакций робота: загрузка процессора, заряд батареи,
+//! сколько времени не было ввода, идёт ли печать, что открыто на весь экран.
 //! Раз в 5 секунд шлёт во фронтенд событие `system-stats`. Ничего не записывает и не
-//! отправляет наружу.
+//! отправляет наружу; какие клавиши нажимаются, не читает.
 
 use std::thread;
 use std::time::Duration;
@@ -17,17 +18,35 @@ struct SystemStats {
     /// процент заряда, если есть батарея
     battery: Option<u8>,
     charging: bool,
+    /// сколько секунд не было ни клавиатуры, ни мыши
+    idle: u32,
 }
+
+#[derive(Clone, Copy, Serialize, PartialEq)]
+struct Fullscreen {
+    full: bool,
+    /// похоже на видео (браузер или плеер), а не на игру
+    video: bool,
+}
+
+/// Программы, в которых «на весь экран» — это, скорее всего, видео.
+const VIDEO_APPS: &[&str] = &[
+    "chrome.exe", "msedge.exe", "firefox.exe", "opera.exe", "browser.exe", "brave.exe", "vivaldi.exe",
+    "vlc.exe", "mpc-hc.exe", "mpc-hc64.exe", "mpc-be.exe", "mpc-be64.exe", "potplayermini.exe",
+    "potplayermini64.exe", "mpv.exe", "wmplayer.exe", "video.ui.exe", "microsoft.media.player.exe",
+    "kmplayer.exe", "gom.exe", "netflix.exe", "telegram.exe",
+];
 
 /// Следит, открыто ли что-то на весь экран (игра, видео). Шлёт `fullscreen` только при изменении.
 pub fn watch_fullscreen(app: AppHandle) {
     thread::Builder::new()
         .name("fullscreen-watch".into())
         .spawn(move || {
-            let mut last = false;
+            let mut last = Fullscreen { full: false, video: false };
             loop {
                 thread::sleep(Duration::from_millis(1500));
-                let now = foreground_fullscreen();
+                let full = foreground_fullscreen();
+                let now = Fullscreen { full, video: full && foreground_is_video() };
                 if now != last {
                     last = now;
                     let _ = app.emit("fullscreen", now);
@@ -35,6 +54,122 @@ pub fn watch_fullscreen(app: AppHandle) {
             }
         })
         .expect("не удалось запустить поток слежения за полноэкранными окнами");
+}
+
+/// Печатает ли человек прямо сейчас. Клавиши не читаем: ввод был (время последнего ввода
+/// сдвинулось), а курсор стоит и кнопки мыши не нажаты — значит, клавиатура. Шлёт `typing`
+/// при изменении. Прокрутка колёсиком тоже похожа на печать — для робота это не страшно.
+pub fn watch_typing(app: AppHandle) {
+    const TICK: Duration = Duration::from_millis(200);
+    // окно наблюдения 3 с; печать — если клавиатура была хотя бы в 6 тиках из 15
+    const WINDOW: usize = 15;
+    const NEEDED: usize = 6;
+    thread::Builder::new()
+        .name("typing-watch".into())
+        .spawn(move || {
+            let mut ticks = [false; WINDOW];
+            let mut i = 0;
+            let mut prev = input_snapshot();
+            let mut typing = false;
+            loop {
+                thread::sleep(TICK);
+                let now = input_snapshot();
+                ticks[i] = matches!((prev, now), (Some(a), Some(b)) if b.0 != a.0 && b.1 == a.1 && !b.2);
+                i = (i + 1) % WINDOW;
+                prev = now;
+                let now_typing = ticks.iter().filter(|t| **t).count() >= NEEDED;
+                if now_typing != typing {
+                    typing = now_typing;
+                    let _ = app.emit("typing", typing);
+                }
+            }
+        })
+        .expect("не удалось запустить поток слежения за печатью");
+}
+
+/// (время последнего ввода, позиция курсора, нажата ли кнопка мыши)
+#[cfg(windows)]
+fn input_snapshot() -> Option<(u32, (i32, i32), bool)> {
+    use windows_sys::Win32::Foundation::POINT;
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
+        GetAsyncKeyState, GetLastInputInfo, LASTINPUTINFO, VK_LBUTTON, VK_MBUTTON, VK_RBUTTON,
+    };
+    use windows_sys::Win32::UI::WindowsAndMessaging::GetCursorPos;
+    // SAFETY: функции заполняют локальные структуры; кнопки мыши — простые вызовы без указателей.
+    unsafe {
+        let mut info = LASTINPUTINFO { cbSize: std::mem::size_of::<LASTINPUTINFO>() as u32, dwTime: 0 };
+        if GetLastInputInfo(&mut info) == 0 {
+            return None;
+        }
+        let mut p = POINT { x: 0, y: 0 };
+        GetCursorPos(&mut p);
+        let pressed = |vk: u16| (GetAsyncKeyState(vk as i32) as u16 & 0x8000) != 0;
+        let button = pressed(VK_LBUTTON) || pressed(VK_RBUTTON) || pressed(VK_MBUTTON);
+        Some((info.dwTime, (p.x, p.y), button))
+    }
+}
+
+#[cfg(not(windows))]
+fn input_snapshot() -> Option<(u32, (i32, i32), bool)> {
+    None
+}
+
+/// Сколько секунд не было ввода (клавиатура или мышь).
+#[cfg(windows)]
+fn idle_seconds() -> u32 {
+    use windows_sys::Win32::System::SystemInformation::GetTickCount;
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
+    // SAFETY: функция заполняет локальную структуру.
+    unsafe {
+        let mut info = LASTINPUTINFO { cbSize: std::mem::size_of::<LASTINPUTINFO>() as u32, dwTime: 0 };
+        if GetLastInputInfo(&mut info) == 0 {
+            return 0;
+        }
+        GetTickCount().wrapping_sub(info.dwTime) / 1000
+    }
+}
+
+#[cfg(not(windows))]
+fn idle_seconds() -> u32 {
+    0
+}
+
+/// Активное окно принадлежит браузеру или видеоплееру (по имени программы).
+#[cfg(windows)]
+fn foreground_is_video() -> bool {
+    use windows_sys::Win32::Foundation::CloseHandle;
+    use windows_sys::Win32::System::Threading::{
+        OpenProcess, QueryFullProcessImageNameW, PROCESS_QUERY_LIMITED_INFORMATION,
+    };
+    use windows_sys::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
+    // SAFETY: открываем процесс только на чтение имени, буфер локальный, дескриптор закрываем.
+    unsafe {
+        let hwnd = GetForegroundWindow();
+        if hwnd.is_null() {
+            return false;
+        }
+        let mut pid = 0u32;
+        GetWindowThreadProcessId(hwnd, &mut pid);
+        let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+        if process.is_null() {
+            return false;
+        }
+        let mut buf = [0u16; 512];
+        let mut len = buf.len() as u32;
+        let ok = QueryFullProcessImageNameW(process, 0, buf.as_mut_ptr(), &mut len);
+        CloseHandle(process);
+        if ok == 0 {
+            return false;
+        }
+        let path = String::from_utf16_lossy(&buf[..len as usize]).to_lowercase();
+        let exe = path.rsplit('\\').next().unwrap_or("");
+        VIDEO_APPS.contains(&exe)
+    }
+}
+
+#[cfg(not(windows))]
+fn foreground_is_video() -> bool {
+    false
 }
 
 #[cfg(windows)]
@@ -100,7 +235,8 @@ pub fn start(app: AppHandle) {
                 };
                 prev = now;
                 let (battery, charging) = battery();
-                let _ = app.emit("system-stats", SystemStats { cpu: cpu.clamp(0.0, 1.0), battery, charging });
+                let stats = SystemStats { cpu: cpu.clamp(0.0, 1.0), battery, charging, idle: idle_seconds() };
+                let _ = app.emit("system-stats", stats);
             }
         })
         .expect("не удалось запустить поток датчиков");

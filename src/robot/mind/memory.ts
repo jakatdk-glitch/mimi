@@ -34,7 +34,9 @@ export type MemoryKind =
   | 'patCursor'
   /** приходил двойник-голограмма (twinMet — в первый раз) */
   | 'twin'
-  | 'twinMet';
+  | 'twinMet'
+  /** сидел тихо, пока шёл созвон */
+  | 'call';
 
 export interface FindNote {
   id: string;

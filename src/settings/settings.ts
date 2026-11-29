@@ -47,6 +47,8 @@ export interface Settings {
   pranks: boolean;
   /** видео на весь экран: остаётся и жуёт попкорн (иначе прячется, если включено hideInFullscreen) */
   popcorn: boolean;
+  /** микрофон или камера заняты (созвон): молчит, не шалит и не гуляет */
+  callQuiet: boolean;
   /** помидорка: минуты фокуса и перерыва */
   focusMin: number;
   breakMin: number;
@@ -78,6 +80,7 @@ export const DEFAULT_SETTINGS: Settings = {
   walkAround: true,
   pranks: true,
   popcorn: true,
+  callQuiet: true,
   focusMin: 25,
   breakMin: 5,
 };

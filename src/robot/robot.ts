@@ -71,6 +71,8 @@ export function createRobot(
   let settings = loadSettings();
   let disposed = false;
   const cleanups: (() => void)[] = [() => brain.dispose(), () => memory.dispose()];
+  /** пересмотреть тишину на созвоне, когда меняются настройки */
+  let recheckCall: (() => void) | null = null;
 
   brain.onChange((next, prev, intensity) => {
     renderer.setEmotion(next, intensity);
@@ -154,6 +156,7 @@ export function createRobot(
     if (IS_TAURI && (!prev || prev.muted !== s.muted || prev.dnd !== s.dnd)) {
       void invoke('sync_tray', { mute: s.muted, dnd: s.dnd }).catch(() => {});
     }
+    if (prev && prev.callQuiet !== s.callQuiet) recheckCall?.();
   };
 
   const update = (patch: Partial<Settings>) => {
@@ -198,6 +201,7 @@ export function createRobot(
       brain.quiet = quietReasons.size > 0;
       apply(settings, settings);
     },
+    quietFor: (reason) => quietReasons.has(reason),
     clickHook: null,
     habits,
     temperament,
@@ -307,6 +311,7 @@ export function createRobot(
     const speech = setupSpeech(ctx);
     ctx.say = (topic, data) => speech.say(topic, data);
     cleanups.push(() => speech.dispose());
+    if (IS_TAURI) cleanups.push(await watchCall(speech));
     life = setupLife(ctx);
     const mind = setupMind(ctx, walk);
     cleanups.push(() => mind.dispose(), setupPranks(ctx, walk), setupTwin(ctx, walk, edge));
@@ -325,6 +330,51 @@ export function createRobot(
     cleanups.push(() => clearTimeout(hi));
   };
   void init();
+
+  /**
+   * Созвон: микрофон или камера заняты. Mimi замечает это, замирает и молчит — без звуков,
+   * облачков, проказ и прогулок; по клику по-прежнему моргает, но беззвучно.
+   * После долгого разговора выдыхает и хвастается, что сидел тихо.
+   */
+  async function watchCall(speech: { hush(): void }) {
+    let active = false;
+    let quiet = false;
+    let since = 0;
+    const sync = () => {
+      const want = active && settings.callQuiet;
+      if (want === quiet) return;
+      quiet = want;
+      if (want) {
+        since = performance.now();
+        ctx.setQuiet('call', true);
+        speech.hush();
+        if (!brain.asleep) brain.react('attention');
+        return;
+      }
+      ctx.setQuiet('call', false);
+      const long = performance.now() - since > 60_000;
+      if (long) memory.note('call');
+      if (!brain.asleep && !active) {
+        brain.react('relaxed');
+        if (long) ctx.say('callOver');
+      }
+    };
+    const off = await listen<{ active: boolean }>('call', ({ payload }) => {
+      active = payload.active;
+      sync();
+    });
+    void invoke<{ active: boolean }>('call_state')
+      .then((s) => {
+        active = s.active;
+        sync();
+      })
+      .catch(() => {});
+    recheckCall = sync;
+    return () => {
+      off();
+      recheckCall = null;
+    };
+  }
 
   let metronome = 0;
   function setMetronome(bpm: number | null, click: boolean) {

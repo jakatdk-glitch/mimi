@@ -503,6 +503,30 @@ function Learned() {
   );
 }
 
+interface CallState {
+  active: boolean;
+  apps: string[];
+}
+
+/** «Тихо на созвонах» и кто сейчас держит микрофон или камеру */
+function CallQuiet({ s, set }: { s: Settings; set: Setter }) {
+  const [call, setCall] = useState<CallState>({ active: false, apps: [] });
+  useEffect(() => {
+    if (!IS_TAURI) return;
+    void invoke<CallState>('call_state').then(setCall, () => {});
+    const un = listen<CallState>('call', ({ payload }) => setCall(payload));
+    return () => void un.then((f) => f());
+  }, []);
+  const hint = call.active
+    ? `${tr('сейчас микрофон или камеру держит', 'mic or camera is now used by')}: ${call.apps.join(', ')}`
+    : tr('микрофон или камера заняты: молчит, не шалит и не гуляет', 'mic or camera in use: no sounds, bubbles, pranks or walks');
+  return (
+    <Row label={tr('Тихо на созвонах', 'Quiet during calls')} hint={hint}>
+      <input type="checkbox" checked={s.callQuiet} onChange={(e) => set('callQuiet', e.target.checked)} />
+    </Row>
+  );
+}
+
 function Pomodoro({ s, set }: { s: Settings; set: Setter }) {
   const [state, setState] = useState<FocusState>({ phase: 'off', endsAt: 0 });
   const [now, setNow] = useState(Date.now());
@@ -735,6 +759,7 @@ export default function SettingsApp() {
         <Row label={tr('Без вспышек', 'No flashes')} hint={tr('для тех, кому неприятно мерцание', 'for those sensitive to flicker')}>
           <input type="checkbox" checked={s.noFlashes} onChange={(e) => set('noFlashes', e.target.checked)} />
         </Row>
+        <CallQuiet s={s} set={set} />
         <Row label={tr('Смотреть видео с попкорном', 'Watch videos with popcorn')} hint={tr('видео на весь экран: остаётся рядом и жуёт попкорн', 'fullscreen video: stays and munches popcorn')}>
           <input type="checkbox" checked={s.popcorn} onChange={(e) => set('popcorn', e.target.checked)} />
         </Row>

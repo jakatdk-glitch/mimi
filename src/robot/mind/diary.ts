@@ -257,6 +257,14 @@ export function composeEntry(log: DayLog, o: EntryOptions): string {
         ? `Сторожил твою работу: ${focus} ${plural(focus, ['помидорка', 'помидорки', 'помидорок'], ['', ''])}. Ты молодец.`
         : `Kept watch while you worked: ${focus} pomodoro${focus === 1 ? '' : 's'}. Well done.`,
     });
+  if ((c.call ?? 0) > 0)
+    ev.push({
+      weight: 3,
+      text: pick([
+        ['Снаружи с тобой кто-то разговаривал. Я сидел тихо-тихо, чтобы не мешать.', 'You were talking to someone out there. I kept very quiet so I wouldn’t get in the way.'],
+        ['Сегодня был созвон с внешним миром. Я не пискнул ни разу. Интересно, с кем ты говоришь?', 'There was a call with the outside world today. I didn’t beep once. I wonder who you talk to?'],
+      ]),
+    });
   if ((c.popcorn ?? 0) > 0)
     ev.push({ weight: 3, text: pick([['Смотрели кино. Попкорн был воображаемый, но вкусный.', 'We watched a movie. The popcorn was imaginary but tasty.']]) });
   if ((c.twinMet ?? 0) > 0)

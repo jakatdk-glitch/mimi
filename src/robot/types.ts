@@ -35,6 +35,8 @@ export interface RobotContext {
   bond: Bond;
   /** тихий режим по причине (фокус, кино): робот молчит, не гуляет и не танцует */
   setQuiet(reason: string, on: boolean): void;
+  /** включена ли тишина по этой причине (call — созвон: строже всего) */
+  quietFor(reason: string): boolean;
   /** привычки: чему Mimi научился по вашим реакциям */
   habits: Habits;
   /** врождённый темперамент (свой у каждого Mimi) */

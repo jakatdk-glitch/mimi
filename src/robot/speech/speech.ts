@@ -73,6 +73,7 @@ const KIND: Record<Topic, Kind> = {
   twinMirror: 'script',
   twinCatch: 'script',
   twinGone: 'script',
+  callOver: 'minor',
 };
 
 /** голос под текст: характер писков по теме */
@@ -122,6 +123,7 @@ const VOICE: Partial<Record<Topic, string>> = {
   twinMirror: 'annoyed',
   twinCatch: 'proud',
   twinGone: 'confused',
+  callOver: 'relaxed',
 };
 
 /** что можно сказать в тихом режиме (фокус, кино) */
@@ -137,6 +139,8 @@ const CPS = 26;
 
 export interface Speech {
   say(topic: Topic, data?: PhraseData): void;
+  /** замолчать сейчас же: отменить готовую реплику и спрятать облачко */
+  hush(): void;
   dispose(): void;
 }
 
@@ -147,7 +151,7 @@ export interface Speech {
  */
 export function setupSpeech(ctx: RobotContext): Speech {
   const { tracker, brain, sound } = ctx;
-  if (!tracker) return { say() {}, dispose() {} };
+  if (!tracker) return { say() {}, hush() {}, dispose() {} };
 
   let lastAt = -Infinity;
   let lastAmbient = performance.now();
@@ -192,6 +196,8 @@ export function setupSpeech(ctx: RobotContext): Speech {
   const allowed = (topic: Topic | 'sleep') => {
     const s = ctx.settings();
     if (s.chatter === 'never' || s.dnd || !visible) return false;
+    // на созвоне — ни слова, даже про перерыв
+    if (ctx.quietFor('call')) return false;
     if (ctx.game.active && topic === 'idle') return false;
     if (brain.quiet && !QUIET_OK.includes(topic as Topic)) return false;
     return true;
@@ -256,6 +262,11 @@ export function setupSpeech(ctx: RobotContext): Speech {
 
   return {
     say,
+    hush() {
+      if (pending) clearTimeout(pending.timer);
+      pending = null;
+      if (speaking) void emitTo('bubble', 'bubble-hide');
+    },
     dispose() {
       clearInterval(ambient);
       if (pending) clearTimeout(pending.timer);

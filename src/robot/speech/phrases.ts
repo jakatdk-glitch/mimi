@@ -65,7 +65,8 @@ export type Topic =
   | 'twinAgain'
   | 'twinMirror'
   | 'twinCatch'
-  | 'twinGone';
+  | 'twinGone'
+  | 'callOver';
 
 const G: Record<string, Lines> = {
   // общие кусочки
@@ -304,6 +305,12 @@ G.twinCatch = {
 G.twinGone = {
   ru: ['Куда он делся?..', 'Исчез... Это был глюк?', 'Это ведь правда было?'],
   en: ['Where did he go?..', 'Gone... Was it a glitch?', 'That really happened, right?'],
+};
+
+// созвон закончился: он сидел тихо, пока шёл разговор с кем-то снаружи
+G.callOver = {
+  ru: ['Я сидел тихо-тихо!', 'Уже можно? Я молчал как мышка', 'Там, снаружи, с кем-то говорят? Я не мешал', 'Фух. Я даже не пискнул'],
+  en: ['I was quiet as a mouse!', 'Can I talk now? I didn’t make a sound', 'Someone out there was talking? I didn’t interrupt', 'Phew. Not a single beep'],
 };
 
 // открытие: текст догадки приходит готовым

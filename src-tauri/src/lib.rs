@@ -1,5 +1,6 @@
 mod audio;
 mod i18n;
+mod outside;
 mod perch;
 mod sounds;
 mod system;
@@ -235,7 +236,8 @@ pub fn run() {
             i18n::set_language,
             sounds::list_sounds,
             sounds::read_sound,
-            sounds::open_sounds_folder
+            sounds::open_sounds_folder,
+            outside::call_state
         ])
         .setup(|app| {
             i18n::init();
@@ -248,6 +250,7 @@ pub fn run() {
             system::start(app.handle().clone());
             system::watch_fullscreen(app.handle().clone());
             system::watch_typing(app.handle().clone());
+            outside::watch_call(app.handle().clone());
             perch::start(app.handle().clone());
             perch::watch_foreground(app.handle().clone());
 

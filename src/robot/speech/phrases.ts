@@ -90,7 +90,11 @@ export type Topic =
   | 'snowmanMelt'
   | 'newYear'
   | 'dreamTell'
-  | 'recall';
+  | 'recall'
+  | 'drawCreature'
+  | 'drawHand'
+  | 'drawPerson'
+  | 'drawFriends';
 
 const G: Record<string, Lines> = {
   // общие кусочки
@@ -433,6 +437,24 @@ G.newYear = {
 
 // рассказ о сне: текст собирается в mind/dreams.ts
 G.dreamTell = { ru: ['{text}'], en: ['{text}'] };
+// рисунки: каким он представляет того, кто за экраном
+G.drawCreature = {
+  ru: ['Нарисовал стрелочку! Она живая, правда?', 'Смотри: это стрелочка. С ножками!', 'Вот она, наша бегающая стрелочка'],
+  en: ['I drew the arrow! It’s alive, right?', 'Look: the arrow. With legs!', 'Here it is, our running arrow'],
+};
+G.drawHand = {
+  ru: ['Это твоя рука! Похоже?', 'Нарисовал тебя — то есть твою руку', 'Вот так я тебя вижу: рука и стрелочка'],
+  en: ['This is your hand! Does it look right?', 'I drew you, well, your hand', 'This is how I see you: a hand and an arrow'],
+};
+G.drawPerson = {
+  ru: ['Вот так я тебя представляю! Похоже?', 'Это ты, там, за экраном. Машешь мне!', 'Нарисовал тебя. Я ведь тебя никогда не видел...'],
+  en: ['This is how I imagine you! Close?', 'That’s you, behind the screen. Waving at me!', 'I drew you. I’ve never actually seen you...'],
+};
+G.drawFriends = {
+  ru: ['Это мы с тобой!', 'Нарисовал нас! Повешу на стенку', 'Смотри, это мы. Держимся за руки'],
+  en: ['This is us!', 'I drew us! Going on my wall', 'Look, it’s us. Holding hands'],
+};
+
 // «Помнишь?»: текст собирается в mind/recall.ts
 G.recall = { ru: ['{text}'], en: ['{text}'] };
 

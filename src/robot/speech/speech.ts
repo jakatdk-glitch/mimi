@@ -98,6 +98,10 @@ const KIND: Record<Topic, Kind> = {
   newYear: 'script',
   dreamTell: 'minor',
   recall: 'major',
+  drawCreature: 'major',
+  drawHand: 'major',
+  drawPerson: 'major',
+  drawFriends: 'major',
 };
 
 /** голос под текст: характер писков по теме */
@@ -172,6 +176,10 @@ const VOICE: Partial<Record<Topic, string>> = {
   newYear: 'yay',
   dreamTell: 'sleepy',
   recall: 'love',
+  drawCreature: 'proud',
+  drawHand: 'proud',
+  drawPerson: 'curious',
+  drawFriends: 'love',
 };
 
 /** что можно сказать в тихом режиме (фокус, кино) */

@@ -50,7 +50,9 @@ export type MemoryKind =
   | 'melt'
   | 'newYear'
   /** вспомнил хороший случай из прошлых дней */
-  | 'recall';
+  | 'recall'
+  /** нарисовал тебя */
+  | 'drawing';
 
 export interface FindNote {
   id: string;

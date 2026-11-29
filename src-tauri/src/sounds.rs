@@ -57,7 +57,7 @@ pub fn open_sounds_folder(app: AppHandle, names: Vec<String>, help: String) -> R
 /// Открыть папку в Проводнике так же, как двойным щелчком. Запуск explorer.exe с путём
 /// в аргументах здесь ненадёжен: Проводник отвечает «Расположение недоступно».
 #[cfg(windows)]
-fn open_folder(path: &Path) -> Result<(), String> {
+pub(crate) fn open_folder(path: &Path) -> Result<(), String> {
     use std::os::windows::ffi::OsStrExt;
     use windows_sys::Win32::UI::Shell::ShellExecuteW;
     use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
@@ -77,6 +77,6 @@ fn open_folder(path: &Path) -> Result<(), String> {
 }
 
 #[cfg(not(windows))]
-fn open_folder(_path: &Path) -> Result<(), String> {
+pub(crate) fn open_folder(_path: &Path) -> Result<(), String> {
     Err("only Windows".into())
 }

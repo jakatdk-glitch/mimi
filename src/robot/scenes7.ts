@@ -3,12 +3,13 @@
 // луна, звездопад, мячик, музыка, находка, ласка, посылка, мастерская.
 // Что снится, решает mind/dreams.ts и передаёт в data.item.
 
-import { clamp01, hold } from './anim';
+import { backOut, clamp01, hold, smooth } from './anim';
 import type { SceneName } from './emotions';
 import { FINDS, type FindId } from './life/finds';
 import { DREAM_CLOUD as D, TAU, drawMoon, star, thoughtCloud } from './sceneKit';
 import type { Scene, SceneCtx } from './scenes';
 import { moonPhase } from './mind/sky';
+import { renderDrawing, type Drawing } from './mind/drawing';
 
 export type DreamKind =
   | 'rocket'
@@ -239,7 +240,115 @@ const DRAW: Record<DreamKind, (c: CanvasRenderingContext2D, s: SceneCtx, a: numb
   },
 };
 
+/** лист для раскадровки, если рисунок не передан */
+const DEMO: Drawing = { id: 'demo', date: '', seed: 7, stage: 'creature', details: ['sun'], eye: '#3ef0ff' };
+/** лежит на полу справа, потом поднят перед корпусом (координаты окна) */
+const PAPER_FLOOR = { x: 206, y: 270, w: 56, h: 14 };
+const PAPER_SHOW = { x: 150 - 60, y: 186, w: 120, h: 90 };
+const DRAW_END = 3.4;
+const LIFT_END = 4.0;
+
 export const WAVE7: Partial<Record<SceneName, Scene>> = {
+  // ---------------- рисует тебя: чиркает карандашом на листке, потом показывает ----------------
+  drawing: {
+    duration: 7.6,
+    cues: [
+      { t: 0.5, sound: 'tick' },
+      { t: 1.4, sound: 'tick' },
+      { t: 2.3, sound: 'tick' },
+      { t: 3.9, sound: 'twinkle' },
+    ],
+    overlay: (t) => {
+      const w = hold(t, 0, 0.3, 7.1, 7.6);
+      if (t < DRAW_END) {
+        // смотрит на листок, ручка ходит туда-сюда
+        return {
+          w,
+          gaze: { x: 30, y: 26 },
+          still: 0.8,
+          follow: 0,
+          eyes: { lid: 0.25 },
+          mouth: { kind: 'flat', amount: 0.5 },
+          body: { lean: 0.06 * w, headTilt: 0.08 * w, armR: (0.4 + 0.3 * Math.sin(t * 14)) * w },
+        };
+      }
+      // поднял и показывает: гордый, смотрит на тебя
+      const up = smooth(clamp01((t - DRAW_END) / (LIFT_END - DRAW_END)));
+      return {
+        w,
+        gaze: { x: 0, y: 4 },
+        follow: 0,
+        eyes: { smile: 0.7 * up },
+        mouth: { kind: 'smile', amount: 0.8 },
+        body: { armL: 0.7 * up * w, armR: 0.7 * up * w, y: -2 * Math.abs(Math.sin(t * 3)) * up },
+      };
+    },
+    world(c, s) {
+      const d = s.data.drawing ?? DEMO;
+      const a = hold(s.t, 0, 0.3, 7.1, 7.6);
+      if (a <= 0) return;
+      c.globalAlpha = a;
+      if (s.t < DRAW_END) {
+        const f = PAPER_FLOOR;
+        // листок на полу (в перспективе — плоский) и растущие каракули
+        c.fillStyle = '#fbf7ec';
+        c.strokeStyle = 'rgba(120,100,70,0.4)';
+        c.lineWidth = 1;
+        c.beginPath();
+        c.moveTo(f.x + 6, f.y);
+        c.lineTo(f.x + f.w + 6, f.y);
+        c.lineTo(f.x + f.w, f.y + f.h);
+        c.lineTo(f.x, f.y + f.h);
+        c.closePath();
+        c.fill();
+        c.stroke();
+        const n = Math.floor((s.t / DRAW_END) * 14);
+        const colors = ['#3b6fd8', '#e0483c', '#3ea85a', '#f08a2c', '#8c5bd6'];
+        for (let i = 0; i < n; i++) {
+          const x = f.x + 8 + ((i * 37) % (f.w - 14));
+          const y = f.y + 3 + ((i * 13) % (f.h - 6));
+          c.strokeStyle = colors[i % colors.length];
+          c.lineWidth = 1.4;
+          c.beginPath();
+          c.moveTo(x, y);
+          c.lineTo(x + 5 + (i % 3) * 2, y + ((i % 2) * 2 - 1) * 2);
+          c.stroke();
+        }
+        // карандаш
+        const px = f.x + 10 + ((Math.sin(s.t * 7) + 1) / 2) * (f.w - 20);
+        const py = f.y + 4 + ((Math.sin(s.t * 11) + 1) / 2) * (f.h - 8);
+        c.strokeStyle = '#f2c230';
+        c.lineWidth = 3;
+        c.beginPath();
+        c.moveTo(px, py);
+        c.lineTo(px - 9, py - 14);
+        c.stroke();
+        c.globalAlpha = 1;
+        return;
+      }
+      // листок поднимается с пола и встаёт перед корпусом
+      const u = backOut(clamp01((s.t - DRAW_END) / (LIFT_END - DRAW_END)));
+      const f = PAPER_FLOOR;
+      const g = PAPER_SHOW;
+      const x = f.x + (g.x - f.x) * u;
+      const y = f.y + (g.y - f.y) * u;
+      const w = f.w + (g.w - f.w) * u;
+      const h = Math.max(4, f.h + (g.h - f.h) * u);
+      c.save();
+      c.translate(x, y);
+      c.rotate(-0.04 * Math.sin(s.t * 2));
+      c.shadowColor = 'rgba(0,0,0,0.25)';
+      c.shadowBlur = 6;
+      c.fillStyle = '#fbf7ec';
+      c.fillRect(0, 0, w, h);
+      c.shadowBlur = 0;
+      c.scale(w / g.w, h / g.h);
+      renderDrawing(c, d, g.w, g.h);
+      c.restore();
+      c.globalAlpha = 1;
+    },
+  },
+
   // ---------------- сон про прожитый день (data.item — что снится, data.text — находка) ----------------
   dreamDay: {
     duration: 8,

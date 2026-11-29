@@ -18,6 +18,7 @@ import { computeBeliefs, describeBeliefs } from '../robot/mind/beliefs';
 import { DISCOVERIES, DISCOVERY_ORDER, loadDiscoveries } from '../robot/mind/discoveries';
 import { loadProjects, missingParts, PROJECTS, PROJECT_ORDER } from '../robot/mind/projects';
 import { skillLevel, type Skill } from '../robot/mind/skills';
+import { loadDrawings, renderDrawing, STAGE_TITLES, type Drawing } from '../robot/mind/drawing';
 import { daysToFull, moonLight, moonName, moonPhase, MOON_NAMES, nextShower, showerTonight, type MoonName } from '../robot/mind/sky';
 import type { FocusState } from '../robot/life/focus';
 import { ACCESSORIES, SHELLS, SHELL_NAMES, type Accessory, type AccessoryChoice, type ShellName } from '../robot/skins';
@@ -448,6 +449,87 @@ function World() {
   );
 }
 
+/** холст с рисунком Mimi нужного размера */
+function DrawingCanvas({ d, w, h, onClick }: { d: Drawing; w: number; h: number; onClick?: () => void }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const cv = ref.current;
+    if (!cv) return;
+    const dpr = window.devicePixelRatio || 1;
+    cv.width = Math.round(w * dpr);
+    cv.height = Math.round(h * dpr);
+    const c = cv.getContext('2d')!;
+    c.scale(dpr, dpr);
+    renderDrawing(c, d, w, h);
+  }, [d, w, h]);
+  return <canvas ref={ref} style={{ width: w, height: h }} className={onClick ? 'drawing-thumb' : 'drawing-big'} onClick={onClick} />;
+}
+
+/** рисунки Mimi: миниатюры, по клику — крупно, оттуда можно сохранить в PNG */
+function Drawings() {
+  const [list, setList] = useState(loadDrawings);
+  const [open, setOpen] = useState<Drawing | null>(null);
+  const [saved, setSaved] = useState('');
+  useEffect(() => {
+    const t = window.setInterval(() => setList(loadDrawings()), 5000);
+    return () => clearInterval(t);
+  }, []);
+  const save = async (d: Drawing) => {
+    const cv = document.createElement('canvas');
+    cv.width = 1200;
+    cv.height = 900;
+    renderDrawing(cv.getContext('2d')!, d, 1200, 900);
+    const blob = await new Promise<Blob | null>((r) => cv.toBlob(r, 'image/png'));
+    if (!blob) return;
+    const bytes = Array.from(new Uint8Array(await blob.arrayBuffer()));
+    try {
+      const path = await invoke<string>('save_picture', { name: `mimi-${d.date}-${d.id}`, bytes });
+      setSaved(path);
+    } catch (e) {
+      setSaved(`${tr('Не удалось сохранить', 'Could not save')}: ${e}`);
+    }
+  };
+  const items = [...list].reverse();
+  return (
+    <div className="row drawings">
+      <span className="row-label">
+        {tr('Рисунки', 'Drawings')}
+        <small>
+          {items.length
+            ? tr('как Mimi представляет того, кто за экраном; нажми, чтобы посмотреть', 'how Mimi imagines whoever is behind the screen; click to look')
+            : tr('пока ничего не рисовал — через пару дней знакомства начнёт', 'no drawings yet; Mimi will start after a couple of days together')}
+        </small>
+      </span>
+      {items.length > 0 && (
+        <div className="drawing-list">
+          {items.map((d) => (
+            <figure key={d.id} title={`${tr(...STAGE_TITLES[d.stage])} · ${formatDate(d.date)}`}>
+              <DrawingCanvas d={d} w={104} h={78} onClick={() => setOpen(d)} />
+            </figure>
+          ))}
+        </div>
+      )}
+      {open && (
+        <div className="drawing-view">
+          <DrawingCanvas d={open} w={320} h={240} />
+          <div className="drawing-caption">
+            {tr(...STAGE_TITLES[open.stage])} · {formatDate(open.date)}
+          </div>
+          <div className="drawing-actions">
+            <button className="btn" disabled={!IS_TAURI} onClick={() => void save(open)}>
+              {tr('Сохранить PNG', 'Save PNG')}
+            </button>
+            <button className="link" onClick={() => (setOpen(null), setSaved(''))}>
+              {tr('Закрыть', 'Close')}
+            </button>
+          </div>
+          {saved && <small className="drawing-saved">{saved}</small>}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Diary() {
   const [open, setOpen] = useState(false);
   const [now, setNow] = useState(0);
@@ -730,6 +812,7 @@ export default function SettingsApp() {
         <Thoughts />
         <World />
         <Sky />
+        <Drawings />
         <Diary />
         <Pomodoro s={s} set={set} />
       </section>
@@ -835,6 +918,9 @@ export default function SettingsApp() {
           </button>
           <button className="btn" onClick={() => void emit('debug-twin')}>
             {tr('Двойник', 'Twin')}
+          </button>
+          <button className="btn" onClick={() => void emit('debug-draw')}>
+            {tr('Рисунок', 'Drawing')}
           </button>
         </div>
         <DevPanel

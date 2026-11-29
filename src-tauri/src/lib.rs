@@ -2,6 +2,7 @@ mod audio;
 mod i18n;
 mod outside;
 mod perch;
+mod pictures;
 mod sounds;
 mod system;
 mod tray;
@@ -297,7 +298,8 @@ pub fn run() {
             sounds::list_sounds,
             sounds::read_sound,
             sounds::open_sounds_folder,
-            outside::call_state
+            outside::call_state,
+            pictures::save_picture
         ])
         .setup(|app| {
             i18n::init();

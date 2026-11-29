@@ -17,6 +17,7 @@ import { WAVE7 } from './scenes7';
 import type { EmotionName, SceneName } from './emotions';
 import { tr } from '../i18n';
 import type { Overlay } from './expressions';
+import type { Drawing } from './mind/drawing';
 
 export type SceneSound =
   | 'bang'
@@ -65,6 +66,8 @@ export interface SceneData {
   variant?: number;
   /** фаза луны 0..1 (0 — новолуние, 0.5 — полнолуние); нет — сегодняшняя */
   phase?: number;
+  /** рисунок, который Mimi показывает (сценка drawing) */
+  drawing?: Drawing;
 }
 
 export interface SceneCtx {

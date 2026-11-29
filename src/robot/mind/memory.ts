@@ -25,7 +25,16 @@ export type MemoryKind =
   | 'pickedUp'
   | 'projectWork'
   /** подошёл к краю экрана и испугался */
-  | 'edge';
+  | 'edge'
+  /** пошалил: отскочил, сделал вид, что не видит, притворился спящим */
+  | 'prank'
+  /** потрогал курсор, пока думал, что это зверёк */
+  | 'pokeCursor'
+  /** погладил курсор, когда понял, что это ты */
+  | 'patCursor'
+  /** приходил двойник-голограмма (twinMet — в первый раз) */
+  | 'twin'
+  | 'twinMet';
 
 export interface FindNote {
   id: string;

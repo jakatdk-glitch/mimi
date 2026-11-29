@@ -179,6 +179,11 @@ export class Brain {
     }
   }
 
+  /** есть ли такое длительное состояние (например, притворяется спящим) */
+  hasCondition(key: string) {
+    return this.conditions.has(key);
+  }
+
   get asleep() {
     return this.conditions.get('tired')?.emotion === 'sleep';
   }

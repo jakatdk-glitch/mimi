@@ -61,6 +61,17 @@ const KIND: Record<Topic, Kind> = {
   missedJump: 'minor',
   retryJump: 'minor',
   discovery: 'major',
+  dodge: 'major',
+  caught: 'major',
+  whistle: 'major',
+  fakeSleep: 'major',
+  pokeCursor: 'major',
+  patCursor: 'major',
+  twinFirst: 'major',
+  twinAgain: 'major',
+  twinMirror: 'major',
+  twinCatch: 'major',
+  twinGone: 'major',
 };
 
 /** голос под текст: характер писков по теме */
@@ -99,6 +110,17 @@ const VOICE: Partial<Record<Topic, string>> = {
   missedJump: 'confused',
   retryJump: 'proud',
   discovery: 'curious',
+  dodge: 'tease',
+  caught: 'yay',
+  whistle: 'surprised',
+  fakeSleep: 'tease',
+  pokeCursor: 'curious',
+  patCursor: 'love',
+  twinFirst: 'scared',
+  twinAgain: 'surprised',
+  twinMirror: 'annoyed',
+  twinCatch: 'proud',
+  twinGone: 'confused',
 };
 
 /** что можно сказать в тихом режиме (фокус, кино) */
@@ -131,6 +153,8 @@ export function setupSpeech(ctx: RobotContext): Speech {
   let speaking = false;
   let ready: Promise<void> | null = null;
   let visible = true;
+  /** реплика, которая вот-вот прозвучит */
+  let pending: { timer: number; kind: Kind } | null = null;
   const unlisten: Promise<() => void>[] = [];
 
   /** точка чуть выше макушки робота */
@@ -177,11 +201,21 @@ export function setupSpeech(ctx: RobotContext): Speech {
     const pace = PACE[ctx.settings().chatter as Exclude<Chatter, 'never'>];
     const kind = KIND[topic];
     const now = performance.now();
+    // уже собрался что-то сказать: важное заменяет мелочь, остальное ждёт своей очереди
+    if (pending) {
+      if (kind !== 'major' || pending.kind === 'major') return;
+      clearTimeout(pending.timer);
+      pending = null;
+    }
     if (now - lastAt < pace[kind === 'ambient' ? 'minor' : kind]) return;
     // болтливый говорит охотнее, молчаливый — реже
     if (kind === 'minor' && Math.random() > pace.minorChance * (0.5 + ctx.trait('chattiness'))) return;
     // чуть позже реакции: сначала эмоция на лице, потом слова
-    window.setTimeout(() => void speak(phrase(topic, data), VOICE[topic] ?? 'happy'), 350);
+    const timer = window.setTimeout(() => {
+      pending = null;
+      void speak(phrase(topic, data), VOICE[topic] ?? 'happy');
+    }, 350);
+    pending = { timer, kind };
   };
 
   // сам по себе: изредка мысль вслух, во сне — бормотание
@@ -222,6 +256,7 @@ export function setupSpeech(ctx: RobotContext): Speech {
     say,
     dispose() {
       clearInterval(ambient);
+      if (pending) clearTimeout(pending.timer);
       offMove();
       for (const u of unlisten) void u.then((f) => f());
     },

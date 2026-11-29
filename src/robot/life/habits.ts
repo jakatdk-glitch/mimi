@@ -5,10 +5,10 @@
 
 import { dayPart, type DayPart } from './routine';
 
-export type HabitAction = 'tinker' | 'mug' | 'yoyo' | 'find' | 'stroll' | 'climb' | 'peek';
+export type HabitAction = 'tinker' | 'mug' | 'yoyo' | 'find' | 'stroll' | 'climb' | 'peek' | 'prank';
 export type Feedback = 'petted' | 'clicked' | 'gameStarted' | 'shaken' | 'annoyed' | 'hidden';
 
-export const HABIT_ACTIONS: HabitAction[] = ['tinker', 'mug', 'yoyo', 'find', 'stroll', 'climb', 'peek'];
+export const HABIT_ACTIONS: HabitAction[] = ['tinker', 'mug', 'yoyo', 'find', 'stroll', 'climb', 'peek', 'prank'];
 const PARTS: DayPart[] = ['morning', 'day', 'evening', 'night'];
 
 const KEY = 'mimi.habits';

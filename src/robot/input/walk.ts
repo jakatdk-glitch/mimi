@@ -21,6 +21,8 @@ export interface WalkControl {
   run(action: WalkAction): Promise<boolean>;
   /** подойти по своей опоре к точке экрана x (физ. пиксели), остановившись в gap от неё */
   approach(x: number, gap: number): Promise<boolean>;
+  /** проказа: отскочить вбок от точки экрана x (физ. пиксели) коротким прыжком */
+  dodge(fromX: number): Promise<boolean>;
   dispose(): void;
 }
 
@@ -35,7 +37,7 @@ const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
  */
 export function setupWalk(ctx: RobotContext, edge: EdgeControl): WalkControl {
   const { tracker, brain, renderer } = ctx;
-  if (!tracker) return { run: async () => false, approach: async () => false, dispose() {} };
+  if (!tracker) return { run: async () => false, approach: async () => false, dodge: async () => false, dispose() {} };
 
   let timer = 0;
   let raf = 0;
@@ -340,9 +342,45 @@ export function setupWalk(ctx: RobotContext, edge: EdgeControl): WalkControl {
     }
   };
 
+  const dodge = async (fromX: number) => {
+    const sf = edge.surface();
+    if (busy || !sf || !edge.settled) return false;
+    const { min, max } = range(sf.left, sf.right);
+    if (max <= min) return false;
+    const dist = 95 * k();
+    const room = (d: number) => (d < 0 ? tracker.x - min : max - tracker.x);
+    // прочь от руки; не хватает места — в другую сторону
+    let dir = tracker.x + (BASE / 2) * k() < fromX ? -1 : 1;
+    if (room(dir) < dist * 0.6) dir = -dir;
+    if (room(dir) < dist * 0.6) return false;
+    const x0 = tracker.x;
+    const x1 = clamp(x0 + dir * dist, min, max);
+    busy = true;
+    try {
+      // короткий присед — и боком в сторону
+      renderer.setJump(0.6);
+      if (!(await pause(0.07))) return false;
+      renderer.setJump(-0.6);
+      const T = 0.32;
+      const ok = await frames((_dt, t) => {
+        const u = Math.min(1, t / T);
+        edge.place(x0 + (x1 - x0) * u * (2 - u), Math.sin(Math.PI * u) * 34 * k());
+        return u >= 1 ? 'done' : 'go';
+      });
+      renderer.setJump(0.5);
+      await pause(0.1);
+      if (edge.settled) edge.land(edge.surface()?.perch ?? null, x1);
+      return ok;
+    } finally {
+      busy = false;
+      renderer.setJump(0);
+    }
+  };
+
   return {
     run,
     approach,
+    dodge,
     dispose() {
       disposed = true;
       clearTimeout(timer);

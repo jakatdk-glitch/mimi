@@ -145,6 +145,40 @@ async fn open_bubble(app: AppHandle) -> Result<(), String> {
     Ok(())
 }
 
+/// Двойник-голограмма: прозрачное окно размером с окно робота, сквозь которое проходят клики.
+/// x, y — левый верхний угол, size — сторона окна; всё в физических пикселях.
+#[tauri::command]
+async fn open_twin(app: AppHandle, x: i32, y: i32, size: u32) -> Result<(), String> {
+    let w = match app.get_webview_window("twin") {
+        Some(w) => w,
+        None => dev_webview_args(WebviewWindowBuilder::new(&app, "twin", WebviewUrl::App("twin.html".into())))
+            .title("Mimi")
+            .inner_size(300.0, 300.0)
+            .transparent(true)
+            .decorations(false)
+            .always_on_top(true)
+            .skip_taskbar(true)
+            .resizable(false)
+            .shadow(false)
+            .focused(false)
+            .visible(false)
+            .build()
+            .map_err(|e| e.to_string())?,
+    };
+    w.set_size(tauri::PhysicalSize::new(size, size)).map_err(|e| e.to_string())?;
+    w.set_position(tauri::PhysicalPosition::new(x, y)).map_err(|e| e.to_string())?;
+    w.set_ignore_cursor_events(true).map_err(|e| e.to_string())?;
+    w.show().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn close_twin(app: AppHandle) -> Result<(), String> {
+    if let Some(w) = app.get_webview_window("twin") {
+        w.destroy().map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
 #[tauri::command]
 async fn close_ball(app: AppHandle) -> Result<(), String> {
     if let Some(w) = app.get_webview_window("ball") {
@@ -188,6 +222,8 @@ pub fn run() {
             open_ball,
             close_ball,
             open_bubble,
+            open_twin,
+            close_twin,
             mouse_down,
             set_audio_enabled,
             tray::sync_tray,

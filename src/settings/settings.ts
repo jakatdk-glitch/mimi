@@ -43,6 +43,8 @@ export interface Settings {
   hideInFullscreen: boolean;
   /** сам гуляет по панели задач и забирается на окна */
   walkAround: boolean;
+  /** иногда шалит: уворачивается от курсора, притворяется спящим */
+  pranks: boolean;
   /** видео на весь экран: остаётся и жуёт попкорн (иначе прячется, если включено hideInFullscreen) */
   popcorn: boolean;
   /** помидорка: минуты фокуса и перерыва */
@@ -74,6 +76,7 @@ export const DEFAULT_SETTINGS: Settings = {
   noFlashes: false,
   hideInFullscreen: true,
   walkAround: true,
+  pranks: true,
   popcorn: true,
   focusMin: 25,
   breakMin: 5,

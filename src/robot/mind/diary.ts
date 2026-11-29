@@ -259,6 +259,33 @@ export function composeEntry(log: DayLog, o: EntryOptions): string {
     });
   if ((c.popcorn ?? 0) > 0)
     ev.push({ weight: 3, text: pick([['Смотрели кино. Попкорн был воображаемый, но вкусный.', 'We watched a movie. The popcorn was imaginary but tasty.']]) });
+  if ((c.twinMet ?? 0) > 0)
+    ev.push({
+      weight: 11,
+      text: pick([
+        [
+          'Сегодня случилось странное: рядом появился мой двойник! Прозрачный и мерцающий. Повторял за мной, дразнился, а когда я хотел его поймать — исчез. Может, это глюк? Или я из будущего?',
+          'Something strange happened today: my twin appeared next to me! See-through and flickering. He copied me, teased me, and when I tried to catch him, he vanished. Maybe a glitch? Or me from the future?',
+        ],
+      ]),
+    });
+  else if ((c.twin ?? 0) > 0)
+    ev.push({
+      weight: 9,
+      text: pick([['Снова приходил двойник-голограмма. Опять дразнился и опять исчез. В следующий раз точно поймаю!', 'The hologram twin came back. Teased me again and vanished again. Next time I’ll catch him for sure!']]),
+    });
+  if ((c.prank ?? 0) > 0)
+    ev.push({
+      weight: 3,
+      text: pick([
+        ['Сегодня немножко пошалил: то отскочу, то притворюсь спящим. Надеюсь, тебе тоже было весело.', 'Got up to a little mischief today: dodging, pretending to sleep. I hope you had fun too.'],
+        ['Подшутил над тобой! Твой курсор так смешно ко мне тянулся.', 'Played a prank on you! Your cursor reached for me so funnily.'],
+      ]),
+    });
+  if ((c.pokeCursor ?? 0) > 0)
+    ev.push({ weight: 2, text: pick([['Трогал стрелочку ручкой. Она не кусается! Но что же это такое?', 'Touched the little arrow with my hand. It doesn’t bite! But what is it?']]) });
+  if ((c.patCursor ?? 0) > 0)
+    ev.push({ weight: 3, text: pick([['Погладил твою руку-курсор. Пусть тебе тоже будет приятно.', 'I petted your cursor-hand. I want you to feel nice too.']]) });
   if ((c.clicked ?? 0) >= 12) ev.push({ weight: 1, text: pick([['Меня сегодня много раз тыкали в нос. Щекотно!', 'Lots of boops on the nose today. Tickles!']]) });
 
   // самое заметное за день — до трёх событий (у молчаливого меньше, у болтливого больше)

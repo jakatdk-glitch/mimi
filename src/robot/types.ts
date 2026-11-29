@@ -14,7 +14,8 @@ export type GameName = 'hand' | 'chase' | 'ball';
 
 /** Идущая мини-игра: пока она есть, робот сам не гуляет, а клики может забрать игра. */
 export interface GameState {
-  active: GameName | null;
+  /** twin — встреча с двойником-голограммой: тоже занят, сам не гуляет */
+  active: GameName | 'twin' | null;
   /** клик по роботу (базовые координаты); true — игра его обработала */
   onClick: ((x: number, y: number) => boolean) | null;
 }

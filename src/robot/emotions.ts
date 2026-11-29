@@ -27,7 +27,10 @@ export type ReactionName =
   | 'giggle'
   | 'startled'
   | 'relaxed'
-  | 'attention';
+  | 'attention'
+  | 'wink'
+  | 'whistle'
+  | 'sly';
 
 export const REACTIONS: Record<ReactionName, string> = {
   greeting: 'Приветствие',
@@ -37,6 +40,9 @@ export const REACTIONS: Record<ReactionName, string> = {
   startled: 'Внезапный испуг',
   relaxed: 'Расслабление',
   attention: 'Заметил',
+  wink: 'Подмигивает',
+  whistle: 'Насвистывает',
+  sly: 'Подсматривает',
 };
 
 export const REACTION_NAMES = Object.keys(REACTIONS) as ReactionName[];

@@ -460,6 +460,7 @@ const HABIT_LABELS: Record<HabitAction, [string, string]> = {
   stroll: ['прогулки', 'strolls'],
   climb: ['прыжки на окна', 'climbing onto windows'],
   peek: ['заглядывания в окна', 'peeking into windows'],
+  prank: ['проказы', 'pranks'],
 };
 
 const PART_LABELS: Record<string, [string, string]> = {
@@ -636,6 +637,9 @@ export default function SettingsApp() {
         <Row label={tr('Гулять самому', 'Walk around')} hint={tr('по панели задач и заголовкам окон', 'along the taskbar and window title bars')}>
           <input type="checkbox" disabled={!s.gravity} checked={s.walkAround && s.gravity} onChange={(e) => set('walkAround', e.target.checked)} />
         </Row>
+        <Row label={tr('Проказы', 'Pranks')} hint={tr('иногда уворачивается от курсора и притворяется спящим', 'sometimes dodges the cursor and pretends to sleep')}>
+          <input type="checkbox" checked={s.pranks} onChange={(e) => set('pranks', e.target.checked)} />
+        </Row>
         <Row label={tr('Чувствительность к тряске', 'Shake sensitivity')}>
           <Slider value={s.shakeSensitivity} min={0} max={1} step={0.05} onChange={(v) => set('shakeSensitivity', v)} format={pct} />
         </Row>
@@ -761,6 +765,9 @@ export default function SettingsApp() {
           </button>
           <button className="btn" onClick={() => void emit('debug-walk', 'hop')}>
             {tr('Спрыгнуть', 'Hop down')}
+          </button>
+          <button className="btn" onClick={() => void emit('debug-twin')}>
+            {tr('Двойник', 'Twin')}
           </button>
         </div>
         <DevPanel

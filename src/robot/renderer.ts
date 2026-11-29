@@ -312,6 +312,9 @@ export class RobotRenderer {
   // внешний вид
   private shell: Shell = SHELLS.white;
   private accessory: Accessory = 'none';
+  /** двойник-голограмма: окрашен в цвет глаз, по нему бегут строки развёртки, без тени */
+  private hologram = false;
+  private holoLayer: CanvasRenderingContext2D | null = null;
   /** где рисовать звёздочку: запоминаем при рисовании ручек, рисуем поверх головы */
   private starAt: DOMMatrix | null = null;
 
@@ -469,6 +472,10 @@ export class RobotRenderer {
 
   setAccessory(a: Accessory) {
     this.accessory = a;
+  }
+
+  setHologram(on: boolean) {
+    this.hologram = on;
   }
 
   /** идёт влево (-1), вправо (1) или стоит (0); speed > 1 — бежит */
@@ -1000,7 +1007,7 @@ export class RobotRenderer {
     c.translate(-150, -FLOOR_Y);
 
     const m = this.motion;
-    this.drawShadow(c, m.x, m.y);
+    if (!this.hologram) this.drawShadow(c, m.x, m.y);
     if (this.lamp > 0) this.drawLamp(c, this.lamp);
 
     c.save();
@@ -1051,6 +1058,44 @@ export class RobotRenderer {
       c.restore();
     }
     this.drawParticles(c);
+    if (this.hologram) this.drawHologram(c);
+  }
+
+  /**
+   * Всё нарисованное перекрашивается в цвет глаз с сохранением яркости (глаза светятся,
+   * экран лица тёмный, корпус светлый), сверху вниз бегут строки развёртки.
+   */
+  private drawHologram(c: CanvasRenderingContext2D) {
+    const { width: w, height: h } = this.canvas;
+    const [r, g, b] = this.baseColor;
+    const tint = `rgb(${r},${g},${b})`;
+    let layer = this.holoLayer;
+    if (!layer || layer.canvas.width !== w || layer.canvas.height !== h) {
+      const cv = document.createElement('canvas');
+      cv.width = w;
+      cv.height = h;
+      layer = this.holoLayer = cv.getContext('2d')!;
+    }
+    layer.globalCompositeOperation = 'copy';
+    layer.drawImage(this.canvas, 0, 0);
+    layer.globalCompositeOperation = 'color';
+    layer.fillStyle = tint;
+    layer.fillRect(0, 0, w, h);
+    // смешивание закрасило и прозрачный фон — оставляем только силуэт робота
+    layer.globalCompositeOperation = 'destination-in';
+    layer.drawImage(this.canvas, 0, 0);
+    c.save();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.globalCompositeOperation = 'copy';
+    c.drawImage(layer.canvas, 0, 0);
+    c.globalCompositeOperation = 'source-atop';
+    c.fillStyle = `rgba(${r},${g},${b},0.22)`;
+    c.fillRect(0, 0, w, h);
+    const step = Math.max(3, Math.round(w / 90));
+    const shift = (this.t * step * 4) % step;
+    c.fillStyle = 'rgba(0,12,24,0.4)';
+    for (let y = shift - step; y < h; y += step) c.fillRect(0, y, w, step * 0.45);
+    c.restore();
   }
 
   private drawLamp(c: CanvasRenderingContext2D, a: number) {

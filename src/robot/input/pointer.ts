@@ -48,12 +48,14 @@ export function setupPointer(ctx: RobotContext): () => void {
     renderer.setCursor(ctx.settings().followCursor ? { x, y } : null);
     const dist = Math.hypot(x - BASE / 2, y - BASE / 2);
     const near = dist < NEAR_RADIUS;
+    // притворяется спящим: не выдаёт себя, пока ты не подойдёшь совсем близко
+    const pretending = brain.hasCondition('prank');
     if (prev) {
       const dt = Math.max(1, now - prev.t) / 1000;
       const speed = Math.hypot(x - prev.x, y - prev.y) / dt;
       if (near && speed > 40) {
         // курсор вернулся после долгого отсутствия — робот его замечает
-        if (now - lastNear > ATTENTION_AFTER_MS && !brain.asleep) {
+        if (now - lastNear > ATTENTION_AFTER_MS && !brain.asleep && !pretending) {
           // в первый раз за день — сканирует, кто это пришёл
           if (firstToday()) brain.scene('scan');
           else brain.react('attention');
@@ -81,7 +83,7 @@ export function setupPointer(ctx: RobotContext): () => void {
     }
     if (near) lastNear = now;
     prev = { x, y, t: now };
-    brain.setCondition('cursor', now - lastNearMove < CURIOUS_HOLD_MS ? 'curious' : null);
+    brain.setCondition('cursor', now - lastNearMove < CURIOUS_HOLD_MS && !pretending ? 'curious' : null);
   };
 
   const toLocal = (e: PointerEvent) => {

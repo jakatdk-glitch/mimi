@@ -54,7 +54,18 @@ export type Topic =
   | 'projectDone'
   | 'missedJump'
   | 'retryJump'
-  | 'discovery';
+  | 'discovery'
+  | 'dodge'
+  | 'caught'
+  | 'whistle'
+  | 'fakeSleep'
+  | 'pokeCursor'
+  | 'patCursor'
+  | 'twinFirst'
+  | 'twinAgain'
+  | 'twinMirror'
+  | 'twinCatch'
+  | 'twinGone';
 
 const G: Record<string, Lines> = {
   // общие кусочки
@@ -244,6 +255,55 @@ G.missedJump = {
 G.retryJump = {
   ru: ['Ещё разок!', 'Сейчас получится!', 'Инженеры не сдаются!'],
   en: ['One more time!', 'This time for sure!', 'Engineers don’t give up!'],
+};
+
+// проказы
+G.dodge = {
+  ru: ['Не поймаешь!', 'Хи-хи, мимо!', 'Оп! Увернулся!', 'А вот и не достанешь!', 'Слишком медленно!'],
+  en: ['Can’t catch me!', 'Hee-hee, missed!', 'Whoops! Dodged!', 'Can’t reach me!', 'Too slow!'],
+};
+G.caught = {
+  ru: ['Ладно-ладно, твоя взяла!', 'Эх, поймано!', 'Сдаюсь!', 'Хорошо, на этот раз не убегу'],
+  en: ['Okay, okay, you win!', 'Aw, caught!', 'I give up!', 'Fine, I won’t run this time'],
+};
+G.whistle = {
+  ru: ['Ой! Ты тут? А я и не заметил', 'Кто? Я? Я просто смотрел по сторонам', 'А, это ты! Я тебя не видел... хи-хи', 'Фью-фью... О, #hi#!'],
+  en: ['Oh! You’re here? Didn’t notice', 'Who, me? I was just looking around', 'Ah, it’s you! I didn’t see you... hee-hee', 'Fweet-fweet... Oh, #hi#!'],
+};
+G.fakeSleep = {
+  ru: ['Ха! Я не спал!', 'Ага! Я притворялся!', 'Бу! Я всё видел!', 'Хи-хи, я только делал вид, что сплю'],
+  en: ['Ha! I wasn’t sleeping!', 'Aha! I was pretending!', 'Boo! I saw everything!', 'Hee-hee, I was only pretending to sleep'],
+};
+// трогает курсор: сначала думает, что это зверёк, потом знает, что это ты
+G.pokeCursor = {
+  ru: ['Тык! Ты живая?', 'Стрелочка, ты кто?', 'Тык-тык... Не кусается?', 'Хм, она тёплая?'],
+  en: ['Poke! Are you alive?', 'Little arrow, who are you?', 'Poke-poke... Does it bite?', 'Hmm, is it warm?'],
+};
+G.patCursor = {
+  ru: ['Привет, рука! Хорошая рука', 'Теперь я тебя поглажу', 'Ты тоже любишь, когда гладят?', 'Хорошая... ты'],
+  en: ['Hi, hand! Good hand', 'Now I’ll pet you', 'Do you like being petted too?', 'Good... you'],
+};
+
+// двойник-голограмма
+G.twinFirst = {
+  ru: ['Это... я? Ты кто?!', 'Ой! Там ещё один я!', 'Кто это?! Он прозрачный!'],
+  en: ['Is that... me? Who are you?!', 'Whoa! There’s another me!', 'Who’s that?! He’s see-through!'],
+};
+G.twinAgain = {
+  ru: ['Опять ты!', 'Снова мой двойник!', 'А, это ты... голограмма'],
+  en: ['You again!', 'My twin is back!', 'Oh, it’s you... hologram'],
+};
+G.twinMirror = {
+  ru: ['Он за мной повторяет!', 'Эй, не передразнивай!', 'Хватит повторять!'],
+  en: ['He’s copying me!', 'Hey, stop mimicking me!', 'Quit copying!'],
+};
+G.twinCatch = {
+  ru: ['Ну всё, сейчас поймаю!', 'Стой! Иди сюда!', 'Сейчас я тебя...'],
+  en: ['That’s it, I’m catching you!', 'Wait! Come here!', 'Now I’ll get you...'],
+};
+G.twinGone = {
+  ru: ['Куда он делся?..', 'Исчез... Это был глюк?', 'Это ведь правда было?'],
+  en: ['Where did he go?..', 'Gone... Was it a glitch?', 'That really happened, right?'],
 };
 
 // открытие: текст догадки приходит готовым

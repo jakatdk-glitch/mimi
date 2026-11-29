@@ -14,6 +14,8 @@ import { setupShake } from './input/shake';
 import { setupWalk } from './input/walk';
 import { setupGames } from './games';
 import { setupLife, type LifeControl } from './life';
+import { setupPranks } from './life/pranks';
+import { setupTwin } from './life/twin';
 import { Bond } from './life/bond';
 import { Habits } from './life/habits';
 import { setupSpeech } from './speech/speech';
@@ -307,7 +309,7 @@ export function createRobot(
     cleanups.push(() => speech.dispose());
     life = setupLife(ctx);
     const mind = setupMind(ctx, walk);
-    cleanups.push(() => mind.dispose());
+    cleanups.push(() => mind.dispose(), setupPranks(ctx, walk), setupTwin(ctx, walk, edge));
     cleanups.push(() => walk.dispose(), setupGames(ctx, edge, walk), () => life?.dispose());
     // для отладки через инструменты разработчика: window.mimi.brain.emotion и т.п.
     if (import.meta.env.DEV) Object.assign(window, { mimi: { brain, renderer, edge, tracker, ctx } });

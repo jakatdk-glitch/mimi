@@ -21,6 +21,7 @@ export default defineConfig({
         settings: resolve(root, 'settings.html'),
         ball: resolve(root, 'ball.html'),
         bubble: resolve(root, 'bubble.html'),
+        twin: resolve(root, 'twin.html'),
       },
     },
   },

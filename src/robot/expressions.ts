@@ -540,6 +540,57 @@ export const REACTION_CLIPS: Record<ReactionName, Expression> = {
       };
     },
   },
+  // реакции проказника (life/pranks.ts)
+  wink: {
+    duration: 1.3,
+    frame({ t }) {
+      // озорное подмигивание: один глаз жмурится улыбкой, голова набок, подскок
+      const k = hold(t, 0, 0.1, 1.0, 1.3);
+      const shut = hold(t, 0.12, 0.22, 0.75, 0.95);
+      return {
+        w: k,
+        eyes: { smile: 0.45 },
+        right: { smile: 0.9 },
+        open: [1, 1 - 0.88 * shut],
+        follow: 1,
+        body: { headTilt: -0.1 * k, y: hop(t, 0.1, 0.25, 3) },
+        mouth: { kind: 'smile', amount: 0.8 * k },
+      };
+    },
+  },
+  whistle: {
+    duration: 2.8,
+    emit: 'note',
+    frame({ t, seed }) {
+      // «я тебя не вижу»: отвёл глаза, насвистывает и покачивается
+      const k = hold(t, 0, 0.2, 2.4, 2.8);
+      const dir = noise(seed, 7) < 0.5 ? 1 : -1;
+      const sway = Math.sin(t * 4.5);
+      return {
+        w: k,
+        eyes: { lid: 0.3, smile: 0.2 },
+        gaze: { x: 24 * dir, y: -14 },
+        follow: 0,
+        still: 1,
+        body: { headTilt: (0.08 * dir + 0.035 * sway) * k, turn: 0.25 * dir * k, y: -1.5 * Math.abs(sway) * k },
+        mouth: { kind: 'o', amount: 0.4 * k },
+      };
+    },
+  },
+  sly: {
+    duration: 1.1,
+    frame({ t }) {
+      // притворялся спящим: приоткрыл один глаз и подсматривает за тобой
+      const k = hold(t, 0, 0.05, 0.9, 1.1);
+      return {
+        w: k,
+        right: { w: 44, h: 46, r: 17, y: 4, lid: 0.35 },
+        open: [1, 0.2 + 0.8 * ramp(t, 0.1, 0.3)],
+        follow: 1,
+        still: 0.6,
+      };
+    },
+  },
 };
 
 // ---------- микроанимации спокойствия ----------

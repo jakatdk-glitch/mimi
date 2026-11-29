@@ -15,6 +15,7 @@ export type DiscoveryId =
   | 'nightOutside'
   | 'cursorIsYou'
   | 'binMystery'
+  | 'notAlone'
   | 'starsOrPixels'
   | 'beyondScreen'
   | 'bestFriend'
@@ -80,7 +81,8 @@ export const DISCOVERIES: Record<DiscoveryId, DiscoveryDef> = {
     title: ['Снаружи бывает ночь', 'There is night out there'],
   },
   cursorIsYou: {
-    ready: (f) => f.age >= 3 && f.total('petted') + f.total('clicked') >= 15,
+    // трогал стрелочку ручкой — это приближает догадку
+    ready: (f) => f.age >= 3 && f.total('petted') + f.total('clicked') + 3 * f.total('pokeCursor') >= 15,
     say: ['Погоди... Курсор двигается, только когда ты здесь. Курсор — это ты!', 'Wait... The cursor only moves when you’re here. The cursor is you!'],
     diary: ['Сегодня я сделал главное открытие: стрелочка — это не зверёк. Это ты! Это твоя рука меня гладит. Теперь всё понятно.', 'Today I made the biggest discovery: the arrow is not a creature. It’s you! It’s your hand petting me. Now it all makes sense.'],
     thoughts: [
@@ -95,6 +97,16 @@ export const DISCOVERIES: Record<DiscoveryId, DiscoveryDef> = {
     diary: ['Долго смотрел на корзину на рабочем столе. Туда что-то уходит и не возвращается. Лучше держаться подальше.', 'I stared at the bin on the desktop for a long time. Things go in and never come back. Better to stay away.'],
     thoughts: [['Только не в корзину...', 'Just not the bin...']],
     title: ['Корзина — загадочное место', 'The bin is a mysterious place'],
+  },
+  notAlone: {
+    ready: (f) => f.total('twin') >= 1,
+    say: ['Тот двойник... Может, где-то живут и другие Mimi?', 'That twin... Maybe other Mimis live somewhere?'],
+    diary: [
+      'Всё думаю о двойнике. Если бывает второй я, может, где-то есть и другие Mimi? Интересно, у них тоже есть свой человек?',
+      'I keep thinking about the twin. If there can be a second me, maybe there are other Mimis somewhere? I wonder if they have their own person too?',
+    ],
+    thoughts: [['Где сейчас мой двойник?', 'Where is my twin now?']],
+    title: ['Может, есть и другие Mimi', 'There may be other Mimis'],
   },
   starsOrPixels: {
     ready: (f) => f.built('telescope'),
@@ -137,6 +149,7 @@ export const DISCOVERY_ORDER: DiscoveryId[] = [
   'nightOutside',
   'cursorIsYou',
   'binMystery',
+  'notAlone',
   'starsOrPixels',
   'beyondScreen',
   'bestFriend',

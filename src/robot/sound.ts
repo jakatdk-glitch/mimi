@@ -221,6 +221,17 @@ const REACTION_SOUNDS: Partial<Record<ReactionName, Tone[]>> = {
     { at: 0, f0: 1200, f1: 1250, dur: 0.05, type: 'triangle' },
     { at: 0.09, f0: 1500, f1: 1550, dur: 0.05, type: 'triangle' },
   ],
+  wink: [
+    { at: 0.12, f0: 1500, f1: 2100, dur: 0.07, type: 'triangle' },
+    { at: 0.22, f0: 1800, f1: 1800, dur: 0.04, type: 'triangle', gain: 0.4 },
+  ],
+  // посвистывание: мелодия из трёх нот с вибрато
+  whistle: [
+    { at: 0.15, f0: 1760, f1: 1760, dur: 0.3, gain: 0.35, vibrato: { rate: 6, depth: 25 } },
+    { at: 0.5, f0: 1975, f1: 1975, dur: 0.22, gain: 0.35, vibrato: { rate: 6, depth: 25 } },
+    { at: 0.8, f0: 1568, f1: 1568, dur: 0.45, gain: 0.35, vibrato: { rate: 6, depth: 25 } },
+    { at: 1.45, f0: 1760, f1: 2093, dur: 0.35, gain: 0.3, vibrato: { rate: 6, depth: 25 } },
+  ],
 };
 
 /** Эмоции, переход в которые из этих состояний не озвучивается (чтобы не пищать постоянно). */

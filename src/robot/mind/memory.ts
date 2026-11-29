@@ -38,7 +38,13 @@ export type MemoryKind =
   | 'twin'
   | 'twinMet'
   /** сидел тихо, пока шёл созвон */
-  | 'call';
+  | 'call'
+  /** сигналы снаружи: подключили диск, появился экран, пропал интернет, сфотографировали экран, очистили корзину */
+  | 'usb'
+  | 'monitor'
+  | 'offline'
+  | 'photo'
+  | 'bin';
 
 export interface FindNote {
   id: string;

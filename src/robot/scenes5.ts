@@ -10,12 +10,21 @@ import type { Scene } from './scenes';
 const FLOOR = 284;
 
 export const WAVE5: Partial<Record<SceneName, Scene>> = {
-  // ---------------- радио ----------------
+  // ---------------- радио (variant 1 — нет связи: одно шипение) ----------------
   radio: {
     duration: 5.5,
     cues: [{ t: 0.4, sound: 'twinkle' }],
-    overlay: (t) => {
+    overlay: (t, _seed, data) => {
       const w = hold(t, 0, 0.4, 5.0, 5.5);
+      if (data.variant === 1)
+        return {
+          w,
+          gaze: { x: 18, y: 8 },
+          still: 0.6,
+          follow: 0,
+          body: { headTilt: 0.12 * w * Math.sin(t * 1.3) },
+          mouth: { kind: 'flat', amount: 0.6 },
+        };
       return {
         w,
         eyes: { smile: 0.7, lid: 0.3 },
@@ -62,6 +71,25 @@ export const WAVE5: Partial<Record<SceneName, Scene>> = {
       c.beginPath();
       c.arc(x + 11, y + 15, 5, 0, TAU);
       c.fill();
+      // нет связи: над антенной — зубцы помех
+      if (s.data.variant === 1) {
+        c.strokeStyle = s.rgb(0.8);
+        c.lineWidth = 1.6;
+        for (let i = 0; i < 3; i++) {
+          const u = (s.t * 0.7 + i / 3) % 1;
+          c.globalAlpha = a * (1 - u) * 0.9;
+          c.beginPath();
+          for (let k = 0; k <= 6; k++) {
+            const px = x + 8 + k * 5;
+            const py = y - 34 - u * 40 + (k % 2 ? -4 : 4) * (s.calm ? 0.6 : 1);
+            if (k) c.lineTo(px, py);
+            else c.moveTo(px, py);
+          }
+          c.stroke();
+        }
+        c.globalAlpha = 1;
+        return;
+      }
       // ноты улетают вверх
       for (let i = 0; i < 4; i++) {
         const u = (s.t * 0.55 + i * 0.25) % 1;

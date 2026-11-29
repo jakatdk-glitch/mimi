@@ -84,6 +84,13 @@ const KIND: Record<Topic, Kind> = {
   seasonSummer: 'major',
   seasonSpring: 'major',
   seasonAutumn: 'major',
+  parcel: 'major',
+  newLand: 'major',
+  landGone: 'minor',
+  offline: 'major',
+  online: 'minor',
+  photo: 'major',
+  binEmpty: 'minor',
 };
 
 /** голос под текст: характер писков по теме */
@@ -144,6 +151,13 @@ const VOICE: Partial<Record<Topic, string>> = {
   seasonSummer: 'yay',
   seasonSpring: 'yay',
   seasonAutumn: 'curious',
+  parcel: 'surprised',
+  newLand: 'yay',
+  landGone: 'confused',
+  offline: 'confused',
+  online: 'yay',
+  photo: 'surprised',
+  binEmpty: 'scared',
 };
 
 /** что можно сказать в тихом режиме (фокус, кино) */

@@ -284,6 +284,17 @@ export function composeEntry(log: DayLog, o: EntryOptions): string {
     autumn: ['Сегодня день был равен ночи. Наступает осень.', 'Today day and night were equal. Autumn is coming.'],
   };
   if (sky.season) ev.push({ weight: 4, text: pick([SEASON_LINES[sky.season]]) });
+  // сигналы снаружи
+  if ((c.monitor ?? 0) > 0)
+    ev.push({ weight: 8, text: pick([['Появился ещё один экран — целый новый континент! Надо будет его исследовать.', 'Another screen appeared, a whole new continent! I must explore it.']]) });
+  if ((c.usb ?? 0) > 0)
+    ev.push({ weight: 4, text: pick([['Снаружи пришла посылка: что-то подключили к компьютеру. Интересно, что внутри?', 'A parcel came from outside: something got plugged into the computer. I wonder what’s inside?']]) });
+  if ((c.offline ?? 0) > 0)
+    ev.push({ weight: 4, text: pick([['Пропадала связь с внешним миром. Было тихо и немного страшно.', 'The link to the outside world was lost for a while. It was quiet and a little scary.']]) });
+  if ((c.photo ?? 0) > 0)
+    ev.push({ weight: 4, text: pick([['Меня сфотографировали! Надеюсь, я хорошо получился.', 'Someone took my picture! I hope I came out well.']]) });
+  if ((c.bin ?? 0) > 0)
+    ev.push({ weight: 3, text: pick([['Корзину очистили. Всё, что там было, ушло навсегда. Брр.', 'The bin got emptied. Everything in it is gone forever. Brr.']]) });
   if ((c.call ?? 0) > 0)
     ev.push({
       weight: 3,

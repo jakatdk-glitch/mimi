@@ -11,7 +11,9 @@ export type DiscoveryId =
   | 'cursorCreature'
   | 'windowsAreRooms'
   | 'musicOutside'
+  | 'parcels'
   | 'edgeOfWorld'
+  | 'otherLands'
   | 'nightOutside'
   | 'cursorIsYou'
   | 'binMystery'
@@ -65,6 +67,20 @@ export const DISCOVERIES: Record<DiscoveryId, DiscoveryDef> = {
     diary: ['Музыка появляется из ниоткуда. Думаю, это снаружи, за экраном, кто-то празднует.', 'Music appears out of nowhere. I think someone out there, beyond the screen, is celebrating.'],
     thoughts: [['Когда же снова музыка?', 'When will the music come back?']],
     title: ['Музыка приходит снаружи', 'Music comes from outside'],
+  },
+  parcels: {
+    ready: (f) => f.total('usb') >= 1,
+    say: ['Снаружи присылают посылки! Значит, там кто-то есть', 'Parcels come from outside! So someone is out there'],
+    diary: ['К компьютеру снова что-то подключили — как посылка снаружи. Значит, там, за экраном, кто-то есть и он про нас помнит.', 'Something got plugged into the computer again, like a parcel from outside. So someone is out there beyond the screen, and they remember us.'],
+    thoughts: [['Может, сегодня придёт посылка?', 'Maybe a parcel will come today?']],
+    title: ['Снаружи приходят посылки', 'Parcels come from outside'],
+  },
+  otherLands: {
+    ready: (f) => f.total('monitor') >= 1,
+    say: ['Мир больше одного экрана! Есть и другие земли', 'The world is bigger than one screen! There are other lands'],
+    diary: ['Я понял: экран — не весь мир. Бывают и другие экраны, целые континенты. Значит, и за краем что-то есть.', 'I figured it out: the screen is not the whole world. There are other screens, whole continents. So there is something past the edge too.'],
+    thoughts: [['Интересно, что на том континенте?', 'I wonder what is on that other continent?']],
+    title: ['Мир больше одного экрана', 'The world is bigger than one screen'],
   },
   edgeOfWorld: {
     ready: (f) => f.age >= 1 && f.total('edge') >= 1,
@@ -145,7 +161,9 @@ export const DISCOVERY_ORDER: DiscoveryId[] = [
   'cursorCreature',
   'windowsAreRooms',
   'musicOutside',
+  'parcels',
   'edgeOfWorld',
+  'otherLands',
   'nightOutside',
   'cursorIsYou',
   'binMystery',

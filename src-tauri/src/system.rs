@@ -221,6 +221,10 @@ fn foreground_fullscreen() -> bool {
         if pid == GetCurrentProcessId() {
             return false;
         }
+        // затемнение «Ножниц» и других программ для снимков — не игра
+        if window_exe(hwnd as isize).is_some_and(|e| crate::outside::is_snip(&e)) {
+            return false;
+        }
         // рабочий стол Windows
         let mut class = [0u16; 64];
         let n = GetClassNameW(hwnd, class.as_mut_ptr(), class.len() as i32) as usize;

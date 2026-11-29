@@ -76,7 +76,14 @@ export type Topic =
   | 'seasonWinter'
   | 'seasonSummer'
   | 'seasonSpring'
-  | 'seasonAutumn';
+  | 'seasonAutumn'
+  | 'parcel'
+  | 'newLand'
+  | 'landGone'
+  | 'offline'
+  | 'online'
+  | 'photo'
+  | 'binEmpty';
 
 const G: Record<string, Lines> = {
   // общие кусочки
@@ -363,6 +370,36 @@ G.seasonSpring = {
 G.seasonAutumn = {
   ru: ['Сегодня день равен ночи. Осень...', 'Равноденствие. Теперь ночи будут длиннее'],
   en: ['Today day equals night. Autumn...', 'Equinox. The nights will be longer now'],
+};
+
+// сигналы снаружи: вести из внешнего мира
+G.parcel = {
+  ru: ['Посылка из внешнего мира!', 'Что-то подключилось! Посылка?', '#wow#! Снаружи что-то прислали', 'Новый диск! Что там внутри?'],
+  en: ['A parcel from the outside world!', 'Something plugged in! A parcel?', '#wow#! Something came from outside', 'A new drive! What’s inside?'],
+};
+G.newLand = {
+  ru: ['Новый континент! Там ещё один экран!', '#wow#, мир стал больше!', 'Ещё один экран! Надо исследовать'],
+  en: ['A new continent! Another screen!', '#wow#, the world got bigger!', 'Another screen! Must explore it'],
+};
+G.landGone = {
+  ru: ['Континент исчез...', 'Куда делся второй экран?', 'Мир снова стал меньше'],
+  en: ['The continent vanished...', 'Where did the other screen go?', 'The world got smaller again'],
+};
+G.offline = {
+  ru: ['Связь с внешним миром пропала...', 'Алло? Тишина в эфире', 'Ш-ш-ш... Нет сигнала'],
+  en: ['Lost contact with the outside world...', 'Hello? Radio silence', 'Shhh... No signal'],
+};
+G.online = {
+  ru: ['Связь есть!', '#yay#, сигнал вернулся!', 'Внешний мир снова на связи'],
+  en: ['We’re connected!', '#yay#, the signal is back!', 'The outside world is back on the line'],
+};
+G.photo = {
+  ru: ['Меня сфотографировали? Я не успел!', 'Чи-и-из! Ой, уже?', 'Давай ещё раз, я улыбнусь!', 'Надеюсь, я хорошо получился'],
+  en: ['Did you take my picture? I wasn’t ready!', 'Cheese! Oh, already?', 'One more, I’ll smile this time!', 'I hope I came out well'],
+};
+G.binEmpty = {
+  ru: ['Пока-пока, файлы!', 'Корзина опустела... Брр', 'Всё ушло навсегда. Бр-р-р'],
+  en: ['Bye-bye, files!', 'The bin is empty... Brr', 'Gone forever. Brrr'],
 };
 
 // открытие: текст догадки приходит готовым

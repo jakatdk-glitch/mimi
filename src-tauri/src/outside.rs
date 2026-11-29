@@ -1,5 +1,8 @@
 //! Сигналы снаружи: что происходит в мире за экраном.
 //!
+//! Перемены: подключили флешку, экранов стало больше, пропал интернет, очистили корзину,
+//! делают снимок экрана. Только сам факт — ни файлов, ни адресов, ни картинок.
+//!
 //! Созвон: микрофон или камера заняты какой-то программой. Узнаём это из того же списка
 //! Windows, по которому в трее загорается значок микрофона (CapabilityAccessManager). Звук
 //! и изображение не получаем, из списка берём только, какая программа держит устройство.
@@ -314,5 +317,237 @@ mod procs {
             CloseHandle(snap);
         }
         out
+    }
+}
+
+/// Программы для снимков экрана: их затемнение на весь экран — не игра, прятаться не надо.
+const SNIP_APPS: &[&str] = &[
+    "screenclippinghost.exe", "snippingtool.exe", "sharex.exe", "lightshot.exe", "greenshot.exe", "flameshot.exe",
+];
+
+pub(crate) fn is_snip(exe: &str) -> bool {
+    SNIP_APPS.contains(&exe)
+}
+
+#[derive(Clone, Serialize)]
+struct Signal {
+    /// usbIn, usbOut — подключили или вынули диск (флешку); monitorIn, monitorOut — экранов
+    /// стало больше или меньше; offline, online — пропал или вернулся интернет;
+    /// binAdded, binEmptied — что-то ушло в корзину или её очистили; snip, snipDone — начали и
+    /// закончили снимок экрана
+    kind: &'static str,
+}
+
+/// Следит за переменами снаружи и шлёт `outside`. Первое измерение — точка отсчёта, без событий.
+pub fn watch_signals(app: AppHandle) {
+    thread::Builder::new()
+        .name("outside-watch".into())
+        .spawn(move || {
+            let emit = |kind: &'static str| {
+                let _ = app.emit("outside", Signal { kind });
+            };
+            let mut tick = 0u64;
+            let mut drives = signals::Drives::default();
+            let mut monitors = signals::monitors();
+            let mut net = signals::Net::default();
+            let mut bin = signals::bin_items();
+            let mut snipping = false;
+            loop {
+                thread::sleep(Duration::from_millis(500));
+                tick += 1;
+                // затемнение «Ножниц» закрывает и робота, поэтому позирует он, когда снимок готов
+                let snip = signals::foreground_is_snip();
+                if snip != snipping {
+                    emit(if snip { "snip" } else { "snipDone" });
+                }
+                snipping = snip;
+                if tick % 2 == 0 {
+                    for kind in drives.changes() {
+                        emit(kind);
+                    }
+                    let m = signals::monitors();
+                    if m != monitors {
+                        emit(if m > monitors { "monitorIn" } else { "monitorOut" });
+                        monitors = m;
+                    }
+                }
+                if tick % 4 == 0 {
+                    if let Some(kind) = net.change() {
+                        emit(kind);
+                    }
+                }
+                if tick % 12 == 0 {
+                    let now = signals::bin_items();
+                    if let (Some(a), Some(b)) = (bin, now) {
+                        if b > a {
+                            emit("binAdded");
+                        } else if a > 0 && b == 0 {
+                            emit("binEmptied");
+                        }
+                    }
+                    bin = now.or(bin);
+                }
+            }
+        })
+        .expect("не удалось запустить поток сигналов снаружи");
+}
+
+#[cfg(windows)]
+mod signals {
+    use windows_sys::Win32::Storage::FileSystem::{GetDriveTypeW, GetLogicalDrives};
+    use windows_sys::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryW};
+    use windows_sys::Win32::UI::Shell::{SHQueryRecycleBinW, SHQUERYRBINFO};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetSystemMetrics, SM_CMONITORS};
+
+    const DRIVE_REMOVABLE: u32 = 2;
+    const DRIVE_FIXED: u32 = 3;
+
+    /// Буквы дисков. Флешки — съёмные, внешние диски часто числятся «несъёмными».
+    #[derive(Default)]
+    pub struct Drives {
+        raw: Option<u32>,
+        ours: u32,
+    }
+
+    impl Drives {
+        pub fn changes(&mut self) -> Vec<&'static str> {
+            // SAFETY: функция без аргументов.
+            let now = unsafe { GetLogicalDrives() };
+            let Some(prev) = self.raw.replace(now) else {
+                self.ours = (0..26).filter(|&i| now & (1 << i) != 0 && Self::counts(i)).fold(0, |m, i| m | (1 << i));
+                return Vec::new();
+            };
+            let mut out = Vec::new();
+            for i in 0..26u32 {
+                let bit = 1 << i;
+                if now & bit != 0 && prev & bit == 0 && Self::counts(i) {
+                    self.ours |= bit;
+                    out.push("usbIn");
+                } else if now & bit == 0 && self.ours & bit != 0 {
+                    self.ours &= !bit;
+                    out.push("usbOut");
+                }
+            }
+            out
+        }
+
+        fn counts(i: u32) -> bool {
+            let root: Vec<u16> = format!("{}:\\", (b'A' + i as u8) as char).encode_utf16().chain(std::iter::once(0)).collect();
+            // SAFETY: строка с нулём на конце.
+            let t = unsafe { GetDriveTypeW(root.as_ptr()) };
+            t == DRIVE_REMOVABLE || t == DRIVE_FIXED
+        }
+    }
+
+    pub fn monitors() -> i32 {
+        // SAFETY: простой вызов WinAPI.
+        unsafe { GetSystemMetrics(SM_CMONITORS) }
+    }
+
+    /// NL_NETWORK_CONNECTIVITY_HINT: уровень, стоимость и три флага BOOLEAN.
+    #[repr(C)]
+    #[derive(Default)]
+    struct Hint {
+        level: i32,
+        cost: i32,
+        approaching: u8,
+        over: u8,
+        roaming: u8,
+    }
+    const LEVEL_INTERNET: i32 = 3;
+    const LEVEL_CONSTRAINED: i32 = 4;
+
+    type HintFn = unsafe extern "system" fn(*mut Hint) -> u32;
+
+    /// Есть ли интернет — по оценке самой Windows (тот же значок сети в трее). Перемену
+    /// принимаем, только если она держится три проверки подряд, чтобы не дёргаться от помех.
+    #[derive(Default)]
+    pub struct Net {
+        func: Option<Option<HintFn>>,
+        online: Option<bool>,
+        streak: u8,
+    }
+
+    impl Net {
+        pub fn change(&mut self) -> Option<&'static str> {
+            let f = (*self.func.get_or_insert_with(load_hint))?;
+            let mut h = Hint::default();
+            // SAFETY: функция из iphlpapi.dll заполняет локальную структуру нужного вида.
+            if unsafe { f(&mut h) } != 0 {
+                return None;
+            }
+            let now = h.level == LEVEL_INTERNET || h.level == LEVEL_CONSTRAINED;
+            let Some(was) = self.online else {
+                self.online = Some(now);
+                return None;
+            };
+            if now == was {
+                self.streak = 0;
+                return None;
+            }
+            self.streak += 1;
+            if self.streak < 3 {
+                return None;
+            }
+            self.streak = 0;
+            self.online = Some(now);
+            Some(if now { "online" } else { "offline" })
+        }
+    }
+
+    /// GetNetworkConnectivityHint есть только с Windows 10 2004: ищем её на ходу,
+    /// чтобы на старой системе приложение всё равно запускалось.
+    fn load_hint() -> Option<HintFn> {
+        let lib: Vec<u16> = "iphlpapi.dll".encode_utf16().chain(std::iter::once(0)).collect();
+        // SAFETY: системная библиотека; указатель на функцию приводится к её настоящей сигнатуре.
+        unsafe {
+            let m = LoadLibraryW(lib.as_ptr());
+            if m.is_null() {
+                return None;
+            }
+            let p = GetProcAddress(m, c"GetNetworkConnectivityHint".as_ptr() as *const u8)?;
+            Some(std::mem::transmute::<unsafe extern "system" fn() -> isize, HintFn>(p))
+        }
+    }
+
+    /// Сколько всего в корзине на всех дисках.
+    pub fn bin_items() -> Option<i64> {
+        let mut info = SHQUERYRBINFO { cbSize: std::mem::size_of::<SHQUERYRBINFO>() as u32, i64Size: 0, i64NumItems: 0 };
+        // SAFETY: null — все диски; структура локальная, её размер записан в cbSize.
+        let hr = unsafe { SHQueryRecycleBinW(std::ptr::null(), &mut info) };
+        (hr >= 0).then_some(info.i64NumItems)
+    }
+
+    pub fn foreground_is_snip() -> bool {
+        // SAFETY: функция без аргументов.
+        let hwnd = unsafe { GetForegroundWindow() } as isize;
+        crate::system::window_exe(hwnd).is_some_and(|e| super::is_snip(&e))
+    }
+}
+
+#[cfg(not(windows))]
+mod signals {
+    #[derive(Default)]
+    pub struct Drives;
+    impl Drives {
+        pub fn changes(&mut self) -> Vec<&'static str> {
+            Vec::new()
+        }
+    }
+    pub fn monitors() -> i32 {
+        1
+    }
+    #[derive(Default)]
+    pub struct Net;
+    impl Net {
+        pub fn change(&mut self) -> Option<&'static str> {
+            None
+        }
+    }
+    pub fn bin_items() -> Option<i64> {
+        None
+    }
+    pub fn foreground_is_snip() -> bool {
+        false
     }
 }

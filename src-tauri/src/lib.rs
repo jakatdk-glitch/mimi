@@ -251,6 +251,7 @@ pub fn run() {
             system::watch_fullscreen(app.handle().clone());
             system::watch_typing(app.handle().clone());
             outside::watch_call(app.handle().clone());
+            outside::watch_signals(app.handle().clone());
             perch::start(app.handle().clone());
             perch::watch_foreground(app.handle().clone());
 

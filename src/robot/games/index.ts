@@ -40,6 +40,7 @@ export function setupGames(ctx: RobotContext, edge: EdgeControl, walk: WalkContr
     // в «не беспокоить» робот спит и не играет
     if (toggleOff || ctx.settings().dnd) return;
     ctx.game.active = name;
+    ctx.nudge('gameStarted');
     const handle: GameHandle = GAMES[name]({
       ctx,
       edge,

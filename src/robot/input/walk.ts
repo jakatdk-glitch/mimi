@@ -260,19 +260,29 @@ export function setupWalk(ctx: RobotContext, edge: EdgeControl): WalkControl {
   const decide = async () => {
     const sf = edge.surface();
     if (!busy && !ctx.game.active && !brain.quiet && sf && edge.settled && START.includes(brain.emotion) && allowed() && !brain.asleep) {
-      const r = Math.random();
-      if (sf.perch) {
-        if (r < 0.4) await run('stroll');
-        else if (r < 0.65) await run('hop');
-        else if (r < 0.8) await run('peek');
-      } else if (r < 0.15) {
-        await run('peek');
-      } else if (r < 0.45) {
-        await run('climb');
+      // базовые шансы, поправленные привычками (что вам нравится в это время суток)
+      const h = (a: 'stroll' | 'climb' | 'peek') => ctx.habits.factor(a);
+      const options: [WalkAction | null, number][] = sf.perch
+        ? [
+            ['stroll', 0.4 * h('stroll')],
+            ['hop', 0.25],
+            ['peek', 0.15 * h('peek')],
+            [null, 0.2],
+          ]
+        : [
+            ['peek', 0.15 * h('peek')],
+            ['climb', 0.3 * h('climb')],
+            ['stroll', 0.4 * h('stroll')],
+            [null, 0.15],
+          ];
+      const total = options.reduce((s, [, w]) => s + w, 0);
+      let r = Math.random() * total;
+      const pick = options.find(([, w]) => (r -= w) <= 0)?.[0] ?? null;
+      if (pick) {
+        const ok = await run(pick);
+        if (ok && pick !== 'hop') ctx.habits.note(pick);
         // забраться некуда — просто прогуляться
-        if (!edge.surface()?.perch) await run('stroll');
-      } else if (r < 0.85) {
-        await run('stroll');
+        if (pick === 'climb' && !ok && (await run('stroll'))) ctx.habits.note('stroll');
       }
     }
     if (!disposed) timer = window.setTimeout(decide, rand(35_000, 90_000));

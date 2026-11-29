@@ -2,6 +2,7 @@ import type { WindowTracker } from '../platform/tauri';
 import type { Settings } from '../settings/settings';
 import type { Brain } from './brain';
 import type { Bond } from './life/bond';
+import type { Feedback, Habits } from './life/habits';
 import type { RobotRenderer } from './renderer';
 import type { SoundFx } from './sound';
 
@@ -29,8 +30,10 @@ export interface RobotContext {
   bond: Bond;
   /** тихий режим по причине (фокус, кино): робот молчит, не гуляет и не танцует */
   setQuiet(reason: string, on: boolean): void;
-  /** событие для характера: поиграли, погладили, потрясли */
-  nudge(kind: 'played' | 'petted' | 'shaken'): void;
+  /** привычки: чему Mimi научился по вашим реакциям */
+  habits: Habits;
+  /** что вы сделали: для характера и для обучения привычкам */
+  nudge(kind: Feedback | 'played'): void;
   /** клик по роботу вне игры (например, показать, сколько осталось фокуса); true — обработан */
   clickHook: ((x: number, y: number) => boolean) | null;
 }

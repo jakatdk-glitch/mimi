@@ -15,6 +15,7 @@ import { setupWalk } from './input/walk';
 import { setupGames } from './games';
 import { setupLife, type LifeControl } from './life';
 import { Bond } from './life/bond';
+import { Habits } from './life/habits';
 import { seasonalAccessory } from './skins';
 import { resolveLang, setLang } from '../i18n';
 import { BASE, type RobotRenderer } from './renderer';
@@ -54,6 +55,7 @@ export function createRobot(
   const brain = new Brain();
   const sound = new SoundFx();
   const bond = new Bond();
+  const habits = new Habits();
   const quietReasons = new Set<string>();
   let settings = loadSettings();
   let disposed = false;
@@ -183,7 +185,10 @@ export function createRobot(
       apply(settings, settings);
     },
     clickHook: null,
-    nudge: () => {},
+    habits,
+    nudge: (kind) => {
+      if (kind !== 'played') habits.feedback(kind);
+    },
   };
 
   const init = async () => {
@@ -210,7 +215,13 @@ export function createRobot(
       const offReaction = await listen<ReactionName>('debug-reaction', ({ payload }) => brain.react(payload));
       const offScene = await listen<SceneName>('debug-scene', ({ payload }) => renderer.playScene(payload, { files: 1 }));
       // трей: прощание перед выходом или скрытием, приветствие при показе
-      const offFarewell = await listen('farewell', () => brain.react('goodbye'));
+      const offFarewell = await listen('farewell', () => {
+        brain.react('goodbye');
+        // спрятали сразу после его занятия — значит, не понравилось
+        ctx.nudge('hidden');
+      });
+      const offHabits = await listen('habits-reset', () => habits.reload());
+      cleanups.push(offHabits);
       const offHello = await listen('hello', () => brain.react('greeting'));
       // записанные звуки: при запуске и по кнопке «Перечитать звуки» в настройках
       void sound.loadSamples();

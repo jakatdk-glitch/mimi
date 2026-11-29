@@ -13,7 +13,10 @@ export interface LifeControl {
 export function setupLife(ctx: RobotContext): LifeControl {
   const focus = setupFocus(ctx);
   const personality = setupPersonality(ctx);
-  ctx.nudge = (kind) => personality.nudge(kind);
+  ctx.nudge = (kind) => {
+    if (kind !== 'played') ctx.habits.feedback(kind);
+    if (kind === 'played' || kind === 'petted' || kind === 'shaken') personality.nudge(kind);
+  };
   const cleanups = [setupRoutine(ctx), setupActivity(ctx), () => focus.dispose(), () => personality.dispose()];
   return {
     focus,

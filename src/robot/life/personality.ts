@@ -39,6 +39,7 @@ export function setupPersonality(ctx: RobotContext): Personality {
 
   const start = (a: Activity) => {
     lastActivity = performance.now();
+    ctx.habits.note(a);
     if (a === 'tinker') {
       const oops = Math.random() < 0.3;
       brain.scene('tinker', { variant: oops ? 1 : 0 });
@@ -79,11 +80,13 @@ export function setupPersonality(ctx: RobotContext): Personality {
     if (ctx.game.active || brain.quiet || brain.mood < 0.3) return false;
     if (performance.now() - lastActivity < ACTIVITY_GAP_MS) return false;
     const code = app === 'code' ? 2 : 1;
+    // характер задаёт желание, привычки — то, что вам нравится в это время суток
+    const h = (a: Activity) => ctx.habits.factor(a);
     const options: [Activity | null, number][] = [
-      ['tinker', curiosity * energy * code],
-      ['find', curiosity * 0.7],
-      ['yoyo', playfulness * energy],
-      ['mug', (1 - energy) * 0.7],
+      ['tinker', curiosity * energy * code * h('tinker')],
+      ['find', curiosity * 0.7 * h('find')],
+      ['yoyo', playfulness * energy * h('yoyo')],
+      ['mug', (1 - energy) * 0.7 * h('mug')],
       // как раньше: мысли, муха, пинг-понг
       [null, 0.9],
     ];

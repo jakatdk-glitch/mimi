@@ -10,6 +10,7 @@ import { DevPanel, type MetronomeState } from '../robot/DevPanel';
 import { AUDIO_EVENT, loudnessThreshold, type AudioFrame } from '../robot/input/audio';
 import { readBond } from '../robot/life/bond';
 import { FINDS, FIND_IDS, loadCollection } from '../robot/life/finds';
+import { favorites, forgetHabits, type HabitAction } from '../robot/life/habits';
 import type { FocusState } from '../robot/life/focus';
 import { ACCESSORIES, SHELLS, SHELL_NAMES, type Accessory, type AccessoryChoice, type ShellName } from '../robot/skins';
 import { soundNames } from '../robot/sound';
@@ -267,6 +268,56 @@ function Finds() {
   );
 }
 
+const HABIT_LABELS: Record<HabitAction, [string, string]> = {
+  tinker: ['мастерская', 'tinkering'],
+  mug: ['кружка', 'the mug'],
+  yoyo: ['йо-йо', 'the yo-yo'],
+  find: ['поиск находок', 'looking for finds'],
+  stroll: ['прогулки', 'strolls'],
+  climb: ['прыжки на окна', 'climbing onto windows'],
+  peek: ['заглядывания в окна', 'peeking into windows'],
+};
+
+const PART_LABELS: Record<string, [string, string]> = {
+  morning: ['утром', 'in the morning'],
+  day: ['днём', 'during the day'],
+  evening: ['вечером', 'in the evening'],
+  night: ['ночью', 'at night'],
+};
+
+function Learned() {
+  const [fav, setFav] = useState(favorites);
+  useEffect(() => {
+    const t = window.setInterval(() => setFav(favorites()), 5000);
+    return () => clearInterval(t);
+  }, []);
+  const parts = (['morning', 'day', 'evening', 'night'] as const).filter((p) => fav[p]);
+  const text = parts.length
+    ? parts.map((p) => `${tr(...PART_LABELS[p])} — ${tr(...HABIT_LABELS[fav[p]!])}`).join(', ')
+    : tr('пока присматривается, что вам нравится', 'still figuring out what you like');
+  const forget = () => {
+    if (!confirm(tr('Забыть всё, чему Mimi научился?', 'Forget everything Mimi has learned?'))) return;
+    forgetHabits();
+    setFav({});
+    void emit('habits-reset');
+  };
+  return (
+    <div className="row">
+      <span className="row-label">
+        {tr('Чему научился', 'What Mimi learned')}
+        <small>
+          {parts.length ? `${tr('по вашим реакциям', 'from your reactions')}: ${text}` : text}
+        </small>
+      </span>
+      <span className="row-control">
+        <button className="btn" disabled={!IS_TAURI || !parts.length} onClick={forget}>
+          {tr('Забыть', 'Forget')}
+        </button>
+      </span>
+    </div>
+  );
+}
+
 function Pomodoro({ s, set }: { s: Settings; set: Setter }) {
   const [state, setState] = useState<FocusState>({ phase: 'off', endsAt: 0 });
   const [now, setNow] = useState(Date.now());
@@ -419,6 +470,7 @@ export default function SettingsApp() {
         <h2>{tr('Mimi и вы', 'Mimi and you')}</h2>
         <Friendship />
         <Finds />
+        <Learned />
         <Pomodoro s={s} set={set} />
       </section>
 

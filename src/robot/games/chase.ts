@@ -84,6 +84,7 @@ export function playChase({ ctx, edge, done }: GameEnv): GameHandle {
         caught++;
         cooldown = t + 1;
         sound.playScene('pop');
+        sound.say('yay', 0.8);
         brain.react('giggle');
         brain.trigger('happy', 900, { intensity: 1.2 });
       }

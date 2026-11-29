@@ -61,7 +61,9 @@ export function createRobot(
 
   brain.onChange((next, prev, intensity) => {
     renderer.setEmotion(next, intensity);
-    if (next !== prev) sound.play(next, prev);
+    if (next !== prev) sound.play(next, prev, intensity);
+    // гладят всё дольше — мурлычет снова
+    else if (next === 'love' && intensity > 1) sound.play('love', undefined, intensity);
     onEmotion?.(next);
     // додумался! после размышления часто загорается лампочка
     if (prev === 'thinking' && next !== 'thinking' && Math.random() < 0.6) brain.scene('idea');
@@ -100,7 +102,7 @@ export function createRobot(
   };
   brain.onReact((r, intensity) => {
     renderer.play(r, intensity);
-    sound.playReaction(r);
+    sound.playReaction(r, intensity);
   });
 
   let audio: ReturnType<typeof setupAudio> | null = null;
@@ -119,6 +121,7 @@ export function createRobot(
     renderer.setFollowEnabled(s.followCursor);
     renderer.setCalm(s.noFlashes);
     sound.volume = s.volume;
+    sound.voice = s.voice;
     sound.reactionVolume = s.reactionVolume;
     sound.sceneVolume = s.sceneVolume;
     sound.muted = s.muted || s.dnd || quietReasons.size > 0;

@@ -462,6 +462,12 @@ export default function SettingsApp() {
         <Row label={tr('Реакции', 'Reactions')} hint={tr('эмоции, клики, ласка', 'emotions, clicks, petting')}>
           <Slider value={s.reactionVolume} min={0} max={1} step={0.05} onChange={(v) => set('reactionVolume', v)} format={pct} />
         </Row>
+        <Row label={tr('Голос', 'Voice')} hint={tr('живой — каждый раз новая фраза из писков', 'live: a new beep phrase every time')}>
+          <select value={s.voice} onChange={(e) => set('voice', e.target.value as Settings['voice'])}>
+            <option value="live">{tr('Живой', 'Live')}</option>
+            <option value="classic">{tr('Классический', 'Classic')}</option>
+          </select>
+        </Row>
         <Row label={tr('Сценки', 'Scenes')} hint={tr('мультики на экране, игры', 'screen cartoons, games')}>
           <Slider value={s.sceneVolume} min={0} max={1} step={0.05} onChange={(v) => set('sceneVolume', v)} format={pct} />
         </Row>

@@ -71,6 +71,7 @@ export function playHand({ ctx, done }: GameEnv): GameHandle {
     if (lucky) {
       you++;
       sound.playScene('ding');
+      sound.say('yay');
       brain.trigger('surprised', 600, { then: { emotion: 'happy', ms: 1400 } });
     } else {
       me++;
@@ -79,6 +80,7 @@ export function playHand({ ctx, done }: GameEnv): GameHandle {
       pose(side === 'left' ? 1.7 : 0.6, side === 'right' ? 1.7 : 0.6, { side, amount: 1 });
       renderer.setLookAt(FIST[other(choice)]);
       sound.playScene('twinkle');
+      sound.say('tease');
       brain.react('giggle');
       brain.trigger('happy', 1400);
     }

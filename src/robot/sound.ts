@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
+import { VOICES, babble } from './babble';
 import type { EmotionName, ReactionName } from './emotions';
 import type { SceneSound } from './scenes';
 
@@ -235,8 +236,12 @@ export function soundNames(): string[] {
 /** «bang-2.ogg» → «bang» */
 const sampleKey = (file: string) => file.replace(/\.[^.]+$/, '').replace(/-\d+$/, '').toLowerCase();
 
+export type VoiceStyle = 'live' | 'classic';
+
 export class SoundFx {
   volume = 0.6;
+  /** live — каждый раз новая фраза из писков, classic — прежние одинаковые звуки */
+  voice: VoiceStyle = 'live';
   /** отдельно: эмоции и реакции, сценки «экрана-театра» */
   reactionVolume = 1;
   sceneVolume = 1;
@@ -322,16 +327,21 @@ export class SoundFx {
     osc.stop(t + 0.06);
   }
 
-  playReaction(r: ReactionName) {
+  playReaction(r: ReactionName, intensity = 1) {
     const tones = REACTION_SOUNDS[r];
-    if (tones || this.samples.has(r)) this.playTones(r, tones ?? []);
+    if (tones || this.samples.has(r)) this.playTones(r, tones ?? [], intensity);
   }
 
-  play(emotion: EmotionName, from?: EmotionName) {
+  play(emotion: EmotionName, from?: EmotionName, intensity = 1) {
     const tones = SOUNDS[emotion];
     if (!tones && !this.samples.has(emotion)) return;
     if (from && QUIET_FROM[emotion]?.includes(from)) return;
-    this.playTones(emotion, tones ?? []);
+    this.playTones(emotion, tones ?? [], intensity);
+  }
+
+  /** реплика без смены эмоции (в играх: «ура!», «хи-хи, не угадал») */
+  say(name: 'yay' | 'tease', intensity = 1) {
+    this.playTones(name, [], intensity);
   }
 
   /** звуки сценок идут по таймингу анимации, поэтому без ограничения частоты */
@@ -341,12 +351,29 @@ export class SoundFx {
     this.render(s.tones ?? [], s.noise ?? [], this.sceneVolume);
   }
 
-  private playTones(name: string, tones: Tone[]) {
+  private playTones(name: string, tones: Tone[], intensity = 1) {
     const now = performance.now();
     if (now - this.lastPlay < 250) return;
     this.lastPlay = now;
+    // запись из папки звуков важнее всего, потом живой голос, потом прежний синтез
     if (this.playSample(name, this.reactionVolume)) return;
+    const voice = VOICES[name];
+    if (voice && this.voice === 'live') return this.speak(voice, intensity, this.reactionVolume);
     this.render(tones, [], this.reactionVolume);
+  }
+
+  private speak(voice: (typeof VOICES)[string], intensity: number, gain: number) {
+    if (this.muted || this.volume <= 0 || gain <= 0) return;
+    const ctx = this.ensure();
+    if (!ctx || ctx.state !== 'running') return;
+    const master = ctx.createGain();
+    master.gain.value = 0.22 * this.volume * gain;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 5000;
+    master.connect(lp).connect(ctx.destination);
+    const dur = babble(ctx, master, voice, intensity);
+    setTimeout(() => master.disconnect(), (dur + 0.3) * 1000);
   }
 
   private render(tones: Tone[], noises: Noise[], gain: number) {

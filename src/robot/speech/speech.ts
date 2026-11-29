@@ -11,9 +11,10 @@ export type Chatter = 'often' | 'sometimes' | 'never';
 
 /**
  * major — ответ на то, что произошло (вернулись, игра, находка): говорит почти всегда;
- * minor — мелочи (клик, край экрана): иногда; ambient — сам по себе: редко.
+ * minor — мелочи (клик, край экрана): иногда; ambient — сам по себе: редко;
+ * script — реплики сценки (двойник): звучат по сценарию, без пауз между ними.
  */
-type Kind = 'major' | 'minor' | 'ambient';
+type Kind = 'major' | 'minor' | 'ambient' | 'script';
 
 const KIND: Record<Topic, Kind> = {
   welcome: 'major',
@@ -67,11 +68,11 @@ const KIND: Record<Topic, Kind> = {
   fakeSleep: 'major',
   pokeCursor: 'major',
   patCursor: 'major',
-  twinFirst: 'major',
-  twinAgain: 'major',
-  twinMirror: 'major',
-  twinCatch: 'major',
-  twinGone: 'major',
+  twinFirst: 'script',
+  twinAgain: 'script',
+  twinMirror: 'script',
+  twinCatch: 'script',
+  twinGone: 'script',
 };
 
 /** голос под текст: характер писков по теме */
@@ -203,11 +204,12 @@ export function setupSpeech(ctx: RobotContext): Speech {
     const now = performance.now();
     // уже собрался что-то сказать: важное заменяет мелочь, остальное ждёт своей очереди
     if (pending) {
-      if (kind !== 'major' || pending.kind === 'major') return;
+      const wins = kind === 'script' || (kind === 'major' && pending.kind !== 'major' && pending.kind !== 'script');
+      if (!wins) return;
       clearTimeout(pending.timer);
       pending = null;
     }
-    if (now - lastAt < pace[kind === 'ambient' ? 'minor' : kind]) return;
+    if (kind !== 'script' && now - lastAt < pace[kind === 'ambient' ? 'minor' : kind]) return;
     // болтливый говорит охотнее, молчаливый — реже
     if (kind === 'minor' && Math.random() > pace.minorChance * (0.5 + ctx.trait('chattiness'))) return;
     // чуть позже реакции: сначала эмоция на лице, потом слова

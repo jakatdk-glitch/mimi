@@ -196,7 +196,7 @@ export function setupPranks(ctx: RobotContext, walk: WalkControl): () => void {
     // рука тянется к нему: только что была далеко, теперь почти у головы и ещё не на нём
     const before = hist.find((s) => now - s.t < 450);
     const over = renderer.hitTest(c.x, c.y) !== null;
-    if (before && dist(before) > 230 && d < 145 && !over && inMood()) {
+    if (before && dist(before) > 230 && d < 165 && !over && inMood()) {
       if (now - lastPrank < 15 * MIN || doneToday() >= PER_DAY) return;
       hist.length = 0;
       if (Math.random() >= 0.45 * mischief()) return;
@@ -248,7 +248,11 @@ export function setupPranks(ctx: RobotContext, walk: WalkControl): () => void {
     listen<boolean>('typing', ({ payload }) => (typing = payload)),
   ];
 
-  if (import.meta.env.DEV) Object.assign(window, { mimiPranks: { run, reveal } });
+  if (import.meta.env.DEV) {
+    // ready() — снять паузу между шалостями, чтобы проверить их вживую
+    const ready = () => ((lastPrank = -Infinity), (last.dodge = last.whistle = last.touch = -Infinity), 'ok');
+    Object.assign(window, { mimiPranks: { run, reveal, ready } });
+  }
 
   return () => {
     clearInterval(watch);

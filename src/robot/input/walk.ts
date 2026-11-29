@@ -23,6 +23,8 @@ export interface WalkControl {
   approach(x: number, gap: number): Promise<boolean>;
   /** проказа: отскочить вбок от точки экрана x (физ. пиксели) коротким прыжком */
   dodge(fromX: number): Promise<boolean>;
+  /** сейчас идёт или прыгает */
+  readonly busy: boolean;
   dispose(): void;
 }
 
@@ -37,7 +39,7 @@ const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
  */
 export function setupWalk(ctx: RobotContext, edge: EdgeControl): WalkControl {
   const { tracker, brain, renderer } = ctx;
-  if (!tracker) return { run: async () => false, approach: async () => false, dodge: async () => false, dispose() {} };
+  if (!tracker) return { run: async () => false, approach: async () => false, dodge: async () => false, busy: false, dispose() {} };
 
   let timer = 0;
   let raf = 0;
@@ -381,6 +383,9 @@ export function setupWalk(ctx: RobotContext, edge: EdgeControl): WalkControl {
     run,
     approach,
     dodge,
+    get busy() {
+      return busy;
+    },
     dispose() {
       disposed = true;
       clearTimeout(timer);

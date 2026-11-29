@@ -312,7 +312,7 @@ export function createRobot(
     cleanups.push(() => mind.dispose(), setupPranks(ctx, walk), setupTwin(ctx, walk, edge));
     cleanups.push(() => walk.dispose(), setupGames(ctx, edge, walk), () => life?.dispose());
     // для отладки через инструменты разработчика: window.mimi.brain.emotion и т.п.
-    if (import.meta.env.DEV) Object.assign(window, { mimi: { brain, renderer, edge, tracker, ctx } });
+    if (import.meta.env.DEV) Object.assign(window, { mimi: { brain, renderer, edge, tracker, ctx, walk } });
     audio = setupAudio(ctx);
     cleanups.push(
       () => edge?.dispose(),

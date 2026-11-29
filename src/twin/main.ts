@@ -80,7 +80,8 @@ void listen<TwinCmd>('twin-cmd', ({ payload: c }) => {
       glitchUntil = performance.now() + 350;
       break;
     case 'vanish':
-      if (!vanishing && shown > 0.05) {
+      if (vanishing) break;
+      if (shown > 0.05) {
         vanishing = true;
         vanishStart = performance.now();
       } else void emitTo('main', 'twin-gone');

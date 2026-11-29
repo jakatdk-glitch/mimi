@@ -267,8 +267,8 @@ G.caught = {
   en: ['Okay, okay, you win!', 'Aw, caught!', 'I give up!', 'Fine, I won’t run this time'],
 };
 G.whistle = {
-  ru: ['Ой! Ты тут? А я и не заметил', 'Кто? Я? Я просто смотрел по сторонам', 'А, это ты! Я тебя не видел... хи-хи', 'Фью-фью... О, #hi#!'],
-  en: ['Oh! You’re here? Didn’t notice', 'Who, me? I was just looking around', 'Ah, it’s you! I didn’t see you... hee-hee', 'Fweet-fweet... Oh, #hi#!'],
+  ru: ['Ой! Ты тут? А я и не заметил', 'Кто? Я? Я просто смотрел по сторонам', 'А, это ты! Я тебя не видел... хи-хи', 'Фью-фью... О, привет!'],
+  en: ['Oh! You’re here? Didn’t notice', 'Who, me? I was just looking around', 'Ah, it’s you! I didn’t see you... hee-hee', 'Fweet-fweet... Oh, hi!'],
 };
 G.fakeSleep = {
   ru: ['Ха! Я не спал!', 'Ага! Я притворялся!', 'Бу! Я всё видел!', 'Хи-хи, я только делал вид, что сплю'],

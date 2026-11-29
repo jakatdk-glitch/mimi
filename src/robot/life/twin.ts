@@ -58,6 +58,7 @@ export function setupTwin(ctx: RobotContext, walk: WalkControl, edge: EdgeContro
   let typing = false;
   let running = false;
   let gone = false;
+  let vanishSent = false;
   let rect: { x: number; y: number; size: number } | null = null;
   const unlisten = [
     listen<{ idle: number }>('system-stats', ({ payload }) => (idle = payload.idle)),
@@ -70,8 +71,19 @@ export function setupTwin(ctx: RobotContext, walk: WalkControl, edge: EdgeContro
   const interrupted = () => !edge.settled || ctx.settings().dnd || brain.quiet;
   const wait = (ms: number) =>
     new Promise<void>((resolve, reject) =>
-      window.setTimeout(() => (interrupted() || gone ? reject(new Gone()) : resolve()), ms),
+      window.setTimeout(() => {
+        // двойник пропал сам (окно закрылось) или встречу прервали
+        if (interrupted() || (gone && !vanishSent)) return reject(new Gone());
+        // такое событие не проспишь
+        brain.activity();
+        resolve();
+      }, ms),
     );
+  const vanish = () => {
+    if (vanishSent) return;
+    vanishSent = true;
+    send({ kind: 'vanish' });
+  };
   const twinEmotion = (emotion: EmotionName, ms: number, intensity = 1) => {
     send({ kind: 'emotion', emotion, intensity });
     window.setTimeout(() => running && send({ kind: 'emotion', emotion: 'idle' }), ms);
@@ -103,7 +115,7 @@ export function setupTwin(ctx: RobotContext, walk: WalkControl, edge: EdgeContro
   };
 
   const meet = async () => {
-    if (running || interrupted() || ctx.game.active) return false;
+    if (running || interrupted() || ctx.game.active || walk.busy) return false;
     const spot = place();
     if (!spot) return false;
     const state = load();
@@ -111,7 +123,9 @@ export function setupTwin(ctx: RobotContext, walk: WalkControl, edge: EdgeContro
     const { side } = spot;
     running = true;
     gone = false;
+    vanishSent = false;
     ctx.game.active = 'twin';
+    brain.activity();
     // смотрят друг на друга: Mimi — в сторону двойника, двойник — в сторону Mimi
     const atTwin = { x: 150 + side * 260, y: 150 };
     const atMimi = { x: 150 - side * 260, y: 150 };
@@ -169,15 +183,17 @@ export function setupTwin(ctx: RobotContext, walk: WalkControl, edge: EdgeContro
       await wait(900);
       renderer.setLookAt(null);
       const twinCenter = spot.x + spot.size / 2;
+      const far = () => Math.abs(tracker.x + spot.size / 2 - twinCenter);
+      const start = far();
       const chase = walk.approach(twinCenter, spot.size * 0.35);
+      // исчезает, едва Mimi сделает пару шагов к нему
       const close = window.setInterval(() => {
-        if (Math.abs(tracker.x + spot.size / 2 - twinCenter) < spot.size * 0.6) send({ kind: 'vanish' });
+        if (far() < start - 40 * tracker.k) vanish();
       }, 50);
       await chase;
       clearInterval(close);
-      send({ kind: 'vanish' });
+      vanish();
       for (let i = 0; i < 30 && !gone; i++) await new Promise((r) => window.setTimeout(r, 50));
-      gone = false;
       await wait(400);
       brain.trigger('confused', 2600);
       brain.react('confused_blink');
@@ -185,7 +201,7 @@ export function setupTwin(ctx: RobotContext, walk: WalkControl, edge: EdgeContro
       ctx.say('twinGone');
     } catch (e) {
       if (!(e instanceof Gone)) console.warn('двойник:', e);
-      send({ kind: 'vanish' });
+      vanish();
       await new Promise((r) => window.setTimeout(r, 800));
     } finally {
       // встреча засчитана, даже если её прервали

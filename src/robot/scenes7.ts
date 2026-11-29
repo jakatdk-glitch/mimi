@@ -6,7 +6,7 @@
 import { backOut, clamp01, hold, smooth } from './anim';
 import type { SceneName } from './emotions';
 import { FINDS, type FindId } from './life/finds';
-import { DREAM_CLOUD as D, TAU, drawMoon, star, thoughtCloud } from './sceneKit';
+import { DREAM_CLOUD as D, TAU, drawMoon, popText, star, thoughtCloud } from './sceneKit';
 import type { Scene, SceneCtx } from './scenes';
 import { moonPhase } from './mind/sky';
 import { renderDrawing, type Drawing } from './mind/drawing';
@@ -248,7 +248,70 @@ const PAPER_SHOW = { x: 150 - 60, y: 186, w: 120, h: 90 };
 const DRAW_END = 3.4;
 const LIFT_END = 4.0;
 
+/** части тела для рукопожатия: куда кликнуть (слева и справа — как видишь ты) */
+export type TouchZone = 'head' | 'left' | 'right';
+/** где загорается подсказка, в координатах окна */
+const ZONE_AT: Record<TouchZone, { x: number; y: number }> = {
+  head: { x: 150, y: 34 },
+  left: { x: 86, y: 228 },
+  right: { x: 214, y: 228 },
+};
+const STEP = 0.85;
+const STEP_START = 0.4;
+
+const zonesOf = (text: string | undefined): TouchZone[] =>
+  (text ?? 'head,left,right').split(',').filter((z): z is TouchZone => z === 'head' || z === 'left' || z === 'right');
+
+/** сколько длится показ последовательности из n касаний */
+export const handshakeDuration = (n: number) => STEP_START + n * STEP + 0.3;
+
 export const WAVE7: Partial<Record<SceneName, Scene>> = {
+  // ---------------- секретное рукопожатие: показывает, куда и в каком порядке нажимать ----------------
+  handshake: {
+    duration: STEP_START + 4 * STEP + 0.3,
+    cues: [0, 1, 2, 3].map((i) => ({ t: STEP_START + i * STEP, sound: 'pip' as const })),
+    overlay: (t, _seed, data) => {
+      const zones = zonesOf(data.text);
+      const i = Math.floor((t - STEP_START) / STEP);
+      const z = zones[i];
+      const k = z ? hold(t - STEP_START - i * STEP, 0, 0.12, 0.55, 0.75) : 0;
+      return {
+        w: hold(t, 0, 0.2, handshakeDuration(zones.length) - 0.3, handshakeDuration(zones.length)),
+        gaze: z === 'left' ? { x: -22, y: 18 } : z === 'right' ? { x: 22, y: 18 } : { x: 0, y: -24 },
+        follow: 0,
+        eyes: { smile: 0.4 },
+        mouth: { kind: 'smile', amount: 0.6 },
+        body: {
+          y: z === 'head' ? -4 * k : 0,
+          armL: z === 'left' ? 0.8 * k : 0,
+          armR: z === 'right' ? 0.8 * k : 0,
+        },
+      };
+    },
+    world(c, s) {
+      const zones = zonesOf(s.data.text);
+      zones.forEach((z, i) => {
+        const u = s.t - STEP_START - i * STEP;
+        if (u < 0 || u > 0.8) return;
+        const k = hold(u, 0, 0.12, 0.55, 0.8);
+        const at = ZONE_AT[z];
+        // кольцо-подсказка расходится, в середине — звёздочка и номер шага
+        c.globalAlpha = k * (1 - u / 0.8);
+        c.strokeStyle = s.rgb(1);
+        c.lineWidth = 2.5;
+        c.beginPath();
+        c.arc(at.x, at.y, 10 + 22 * u, 0, TAU);
+        c.stroke();
+        c.globalAlpha = k;
+        c.fillStyle = s.rgb(1);
+        star(c, at.x, at.y, 7);
+        c.fill();
+        c.globalAlpha = 1;
+        popText(c, String(i + 1), at.x + 16, at.y - 14, k, s.rgb(1), 16);
+      });
+    },
+  },
+
   // ---------------- рисует тебя: чиркает карандашом на листке, потом показывает ----------------
   drawing: {
     duration: 7.6,

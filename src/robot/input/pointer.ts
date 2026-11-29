@@ -179,6 +179,8 @@ export function setupPointer(ctx: RobotContext): () => void {
     stopPet();
     down = null;
     if (!wasDown || wasPetting) return;
+    // касание для тех, кто следит за последовательностями (секретное рукопожатие)
+    window.dispatchEvent(new CustomEvent('mimi-touch', { detail: { x: wasDown.x, y: wasDown.y } }));
     // мини-игра может забрать клик себе (например, выбор ручки)
     if (ctx.game.onClick?.(wasDown.x, wasDown.y) || ctx.clickHook?.(wasDown.x, wasDown.y)) return;
     const now = performance.now();

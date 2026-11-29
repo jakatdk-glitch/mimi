@@ -18,6 +18,7 @@ import { computeBeliefs, describeBeliefs } from '../robot/mind/beliefs';
 import { DISCOVERIES, DISCOVERY_ORDER, loadDiscoveries } from '../robot/mind/discoveries';
 import { loadProjects, missingParts, PROJECTS, PROJECT_ORDER } from '../robot/mind/projects';
 import { skillLevel, type Skill } from '../robot/mind/skills';
+import { loadHandshake } from '../robot/life/handshake';
 import { loadDrawings, renderDrawing, STAGE_TITLES, type Drawing } from '../robot/mind/drawing';
 import { daysToFull, moonLight, moonName, moonPhase, MOON_NAMES, nextShower, showerTonight, type MoonName } from '../robot/mind/sky';
 import type { FocusState } from '../robot/life/focus';
@@ -449,6 +450,37 @@ function World() {
   );
 }
 
+const ZONE_LABELS: Record<string, [string, string]> = {
+  head: ['голова', 'head'],
+  left: ['ручка слева', 'left hand'],
+  right: ['ручка справа', 'right hand'],
+};
+
+/** секретное рукопожатие: какое оно и сколько раз здоровались */
+function Handshake() {
+  const [h, setH] = useState(loadHandshake);
+  useEffect(() => {
+    const t = window.setInterval(() => setH(loadHandshake()), 5000);
+    return () => clearInterval(t);
+  }, []);
+  const text = h?.learned
+    ? `${h.seq.map((z) => tr(...ZONE_LABELS[z])).join(' → ')} · ${tr('здоровались', 'used')} ${h.count} ${plural(h.count, ['раз', 'раза', 'раз'], ['time', 'times'])}`
+    : h
+      ? tr('уже придумал, учит — повтори касания по порядку', 'invented, now teaching: repeat the touches in order')
+      : tr('придумает через пару дней знакомства', 'Mimi will invent one after a couple of days together');
+  return (
+    <div className="row">
+      <span className="row-label">
+        {tr('Секретное рукопожатие', 'Secret handshake')}
+        <small>{text}</small>
+      </span>
+      <span className="row-control">
+        <output>{h?.learned ? '🤝' : '·'}</output>
+      </span>
+    </div>
+  );
+}
+
 /** холст с рисунком Mimi нужного размера */
 function DrawingCanvas({ d, w, h, onClick }: { d: Drawing; w: number; h: number; onClick?: () => void }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -813,6 +845,7 @@ export default function SettingsApp() {
         <World />
         <Sky />
         <Drawings />
+        <Handshake />
         <Diary />
         <Pomodoro s={s} set={set} />
       </section>
@@ -921,6 +954,9 @@ export default function SettingsApp() {
           </button>
           <button className="btn" onClick={() => void emit('debug-draw')}>
             {tr('Рисунок', 'Drawing')}
+          </button>
+          <button className="btn" onClick={() => void emit('debug-handshake')}>
+            {tr('Рукопожатие', 'Handshake')}
           </button>
         </div>
         <DevPanel

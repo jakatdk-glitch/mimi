@@ -94,7 +94,16 @@ export type Topic =
   | 'drawCreature'
   | 'drawHand'
   | 'drawPerson'
-  | 'drawFriends';
+  | 'drawFriends'
+  | 'handshakeInvent'
+  | 'handshakeRemind'
+  | 'handshakeYourTurn'
+  | 'handshakeAgain'
+  | 'handshakeLater'
+  | 'handshakeMiss'
+  | 'handshakeLearned'
+  | 'handshakeDone'
+  | 'handshakeOffer';
 
 const G: Record<string, Lines> = {
   // общие кусочки
@@ -453,6 +462,44 @@ G.drawPerson = {
 G.drawFriends = {
   ru: ['Это мы с тобой!', 'Нарисовал нас! Повешу на стенку', 'Смотри, это мы. Держимся за руки'],
   en: ['This is us!', 'I drew us! Going on my wall', 'Look, it’s us. Holding hands'],
+};
+
+// секретное рукопожатие
+G.handshakeInvent = {
+  ru: ['Я придумал наше секретное рукопожатие! Смотри', 'Хочешь секретное рукопожатие? Только наше! Смотри'],
+  en: ['I invented our secret handshake! Watch', 'Want a secret handshake? Just ours! Watch'],
+};
+G.handshakeRemind = {
+  ru: ['Давай ещё раз выучим наше рукопожатие', 'Повторим рукопожатие? Смотри'],
+  en: ['Let’s practise our handshake again', 'Shall we go over the handshake? Watch'],
+};
+G.handshakeYourTurn = {
+  ru: ['Теперь ты! Нажимай по порядку', 'Повтори! Голова и ручки — по порядку'],
+  en: ['Your turn! Click in order', 'Now you! Head and hands, in order'],
+};
+G.handshakeAgain = {
+  ru: ['Не-а, смотри ещё раз', 'Почти! Ещё разок', 'Не та ручка! Смотри'],
+  en: ['Nope, watch again', 'Almost! Once more', 'Wrong hand! Watch'],
+};
+G.handshakeLater = {
+  ru: ['Ладно, научу потом', 'Ничего, выучим в другой раз'],
+  en: ['Okay, I’ll teach you later', 'That’s fine, we’ll learn it another time'],
+};
+G.handshakeMiss = {
+  ru: ['Хи-хи, перепутано! Ничего', 'Почти наше рукопожатие!'],
+  en: ['Hee-hee, mixed up! No problem', 'Almost our handshake!'],
+};
+G.handshakeLearned = {
+  ru: ['Получилось! Теперь это наш секрет', 'Ура! Теперь у нас есть своё рукопожатие'],
+  en: ['You got it! Now it’s our secret', 'Hooray! Now we have our own handshake'],
+};
+G.handshakeDone = {
+  ru: ['Наше рукопожатие! Привет-привет!', 'Ты помнишь! Ура!', 'Секретное рукопожатие принято!'],
+  en: ['Our handshake! Hi-hi!', 'You remember! Yay!', 'Secret handshake accepted!'],
+};
+G.handshakeOffer = {
+  ru: ['Поздороваемся по-нашему?', 'Наше рукопожатие?', 'А секретное рукопожатие?'],
+  en: ['Say hi our way?', 'Our handshake?', 'Secret handshake?'],
 };
 
 // «Помнишь?»: текст собирается в mind/recall.ts

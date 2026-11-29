@@ -102,6 +102,15 @@ const KIND: Record<Topic, Kind> = {
   drawHand: 'major',
   drawPerson: 'major',
   drawFriends: 'major',
+  handshakeInvent: 'script',
+  handshakeRemind: 'script',
+  handshakeYourTurn: 'script',
+  handshakeAgain: 'script',
+  handshakeLater: 'script',
+  handshakeMiss: 'script',
+  handshakeLearned: 'script',
+  handshakeDone: 'major',
+  handshakeOffer: 'major',
 };
 
 /** голос под текст: характер писков по теме */
@@ -180,6 +189,15 @@ const VOICE: Partial<Record<Topic, string>> = {
   drawHand: 'proud',
   drawPerson: 'curious',
   drawFriends: 'love',
+  handshakeInvent: 'yay',
+  handshakeRemind: 'curious',
+  handshakeYourTurn: 'curious',
+  handshakeAgain: 'tease',
+  handshakeLater: 'relaxed',
+  handshakeMiss: 'tease',
+  handshakeLearned: 'yay',
+  handshakeDone: 'love',
+  handshakeOffer: 'curious',
 };
 
 /** что можно сказать в тихом режиме (фокус, кино) */

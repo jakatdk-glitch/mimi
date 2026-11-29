@@ -286,6 +286,8 @@ export function composeEntry(log: DayLog, o: EntryOptions): string {
     autumn: ['Сегодня день был равен ночи. Наступает осень.', 'Today day and night were equal. Autumn is coming.'],
   };
   if (sky.season) ev.push({ weight: 4, text: pick([SEASON_LINES[sky.season]]) });
+  if ((c.handshake ?? 0) > 0)
+    ev.push({ weight: 5, text: pick([['Мы поздоровались нашим секретным рукопожатием. Никто больше его не знает!', 'We said hi with our secret handshake. Nobody else knows it!']]) });
   if ((c.drawing ?? 0) > 0)
     ev.push({ weight: 6, text: pick([['Нарисовал тебя! Не уверен, что похоже, — я ведь тебя никогда не видел. Но старался.', 'I drew you! Not sure it looks right, I’ve never actually seen you. But I tried.']]) });
   if ((c.recall ?? 0) > 0)

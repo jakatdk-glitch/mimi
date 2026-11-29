@@ -17,6 +17,7 @@ import { setupLife, type LifeControl } from './life';
 import { setupPranks } from './life/pranks';
 import { setupTwin } from './life/twin';
 import { setupWinter } from './life/winter';
+import { setupHandshake } from './life/handshake';
 import { winterSeason } from '../decor/state';
 import { Bond } from './life/bond';
 import { Habits } from './life/habits';
@@ -321,7 +322,7 @@ export function createRobot(
     life = setupLife(ctx);
     const mind = setupMind(ctx, walk);
     dreams = setupDreams(ctx);
-    cleanups.push(() => dreams?.dispose(), setupRecall(ctx), setupArtist(ctx));
+    cleanups.push(() => dreams?.dispose(), setupRecall(ctx), setupArtist(ctx), setupHandshake(ctx));
     cleanups.push(() => mind.dispose(), setupPranks(ctx, walk), setupTwin(ctx, walk, edge), setupWinter(ctx, walk, edge));
     cleanups.push(() => walk.dispose(), setupGames(ctx, edge, walk), () => life?.dispose());
     // для отладки через инструменты разработчика: window.mimi.brain.emotion и т.п.

@@ -52,7 +52,9 @@ export type MemoryKind =
   /** вспомнил хороший случай из прошлых дней */
   | 'recall'
   /** нарисовал тебя */
-  | 'drawing';
+  | 'drawing'
+  /** поздоровались секретным рукопожатием */
+  | 'handshake';
 
 export interface FindNote {
   id: string;

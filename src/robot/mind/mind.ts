@@ -6,6 +6,8 @@ import type { RobotContext } from '../types';
 import { computeBeliefs, type Beliefs } from './beliefs';
 import { loadDiary, type FindNote, type MemoryKind } from './memory';
 import { isBuilt, loadProjects } from './projects';
+import { DISCOVERIES, factsFrom, nextDiscovery, saveDiscovery, type DiscoveryId } from './discoveries';
+import { ageDays } from './temperament';
 
 /** след события в настроении: вес и срок */
 interface Moodlet {
@@ -131,6 +133,27 @@ export function setupMind(ctx: RobotContext, walk: WalkControl): Mind {
     later(3200, () => renderer.setHands(null));
   };
 
+  /** догадка: лампочка над головой, удивление, слова в облачке, запись в дневник */
+  const realize = (id: DiscoveryId) => {
+    saveDiscovery(id, ctx.memory.today.date);
+    ctx.memory.discovered(id);
+    ctx.bond.add(1);
+    brain.scene('idea');
+    brain.trigger('surprised', 900, { then: { emotion: 'happy', ms: 2200 } });
+    const text = DISCOVERIES[id].say[getLang() === 'ru' ? 0 : 1];
+    later(900, () => ctx.say('discovery', { text }));
+  };
+
+  /** готов ли он сейчас к открытию: ты рядом, он свободен и спокоен — чтобы ты это увидел */
+  const tryDiscover = () => {
+    if (!free() || idle > 60 || brain.emotion !== 'idle' || ctx.settings().chatter === 'never') return;
+    const projects = loadProjects();
+    const facts = factsFrom([...loadDiary(), ctx.memory.today], ageDays(ctx.temperament), ctx.bond.level, (id) => isBuilt(projects, id as never));
+    const id = nextDiscovery(facts, ctx.memory.today.date);
+    // не каждый раз сразу: догадка приходит не по таймеру
+    if (id && Math.random() < 0.25) realize(id);
+  };
+
   // ----- каждые полминуты: настроение, убеждения, ожидание, перерыв, приглашение -----
   const tick = () => {
     const now = performance.now();
@@ -174,6 +197,8 @@ export function setupMind(ctx: RobotContext, walk: WalkControl): Mind {
       ctx.say('restHint', { count: Math.round(streak / 60) });
     }
 
+    tryDiscover();
+
     // позвать поиграть: ты здесь, не печатаешь, Mimi в духе; не чаще раза в полчаса
     const mood = brain.mood;
     if (free() && idle < 30 && brain.emotion === 'idle' && mood > 0.55 && now - lastInvite > 30 * MIN) {
@@ -196,7 +221,7 @@ export function setupMind(ctx: RobotContext, walk: WalkControl): Mind {
     listen<boolean>('typing', ({ payload }) => (typing = payload)),
   ];
 
-  if (import.meta.env.DEV) Object.assign(window, { mimiMind: { beliefs: () => beliefs, moodlets: () => moodlets, showFind } });
+  if (import.meta.env.DEV) Object.assign(window, { mimiMind: { beliefs: () => beliefs, moodlets: () => moodlets, showFind, realize } });
 
   return {
     beliefs: () => beliefs,

@@ -15,6 +15,7 @@ import { composeEntry, formatDate } from '../robot/mind/diary';
 import { loadDiary, loadToday } from '../robot/mind/memory';
 import { ageDays, describe, readTemperament } from '../robot/mind/temperament';
 import { computeBeliefs, describeBeliefs } from '../robot/mind/beliefs';
+import { DISCOVERIES, DISCOVERY_ORDER, loadDiscoveries } from '../robot/mind/discoveries';
 import { loadProjects, missingParts, PROJECTS, PROJECT_ORDER } from '../robot/mind/projects';
 import { skillLevel, type Skill } from '../robot/mind/skills';
 import type { FocusState } from '../robot/life/focus';
@@ -384,6 +385,28 @@ function Thoughts() {
   );
 }
 
+function World() {
+  const [done] = useState(loadDiscoveries);
+  const ids = DISCOVERY_ORDER.filter((id) => done[id]);
+  return (
+    <div className="row world">
+      <span className="row-label">
+        {tr('Что Mimi понял о мире', 'What Mimi has figured out')}
+        <small>
+          {ids.length
+            ? ids.map((id) => `${tr(...DISCOVERIES[id].title)} (${formatDate(done[id]!)})`).join('; ')
+            : tr('пока только осматривается', 'still looking around')}
+        </small>
+      </span>
+      <span className="row-control">
+        <output>
+          {ids.length} / {DISCOVERY_ORDER.length}
+        </output>
+      </span>
+    </div>
+  );
+}
+
 function Diary() {
   const [open, setOpen] = useState(false);
   const [now, setNow] = useState(0);
@@ -636,6 +659,7 @@ export default function SettingsApp() {
         <SkillsRow />
         <Learned />
         <Thoughts />
+        <World />
         <Diary />
         <Pomodoro s={s} set={set} />
       </section>

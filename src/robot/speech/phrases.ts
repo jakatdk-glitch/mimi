@@ -5,6 +5,7 @@
 
 import { getLang } from '../../i18n';
 import type { Temperament, Trait } from '../mind/temperament';
+import { worldThoughts } from '../mind/discoveries';
 
 type Lines = { ru: string[]; en: string[] };
 
@@ -52,7 +53,8 @@ export type Topic =
   | 'projectAlmost'
   | 'projectDone'
   | 'missedJump'
-  | 'retryJump';
+  | 'retryJump'
+  | 'discovery';
 
 const G: Record<string, Lines> = {
   // общие кусочки
@@ -244,6 +246,9 @@ G.retryJump = {
   en: ['One more time!', 'This time for sure!', 'Engineers don’t give up!'],
 };
 
+// открытие: текст догадки приходит готовым
+G.discovery = { ru: ['{text}'], en: ['{text}'] };
+
 /** реплики с характером: используются, если черта выражена ярко */
 const FLAVOR: Partial<Record<Topic, { trait: Trait; high: boolean; ru: string[]; en: string[] }[]>> = {
   click: [
@@ -300,6 +305,7 @@ const recent: string[] = [];
 export interface PhraseData {
   item?: string;
   count?: number;
+  text?: string;
 }
 
 function expand(text: string, depth = 0): string {
@@ -316,6 +322,11 @@ export function phrase(topic: Topic, data: PhraseData = {}): string {
   // половина реплик — с характером, если он ярко выражен
   const flavored = (FLAVOR[topic] ?? []).filter((f) => strong(f.trait, f.high));
   if (flavored.length && Math.random() < 0.5) lines = pick(flavored)[getLang()];
+  // мысли вслух опираются на то, что он уже понял о мире
+  if (topic === 'idle') {
+    const world = worldThoughts();
+    if (world.length && Math.random() < 0.5) lines = world;
+  }
   let text = '';
   for (let i = 0; i < 6; i++) {
     text = expand(pick(lines));
@@ -327,7 +338,8 @@ export function phrase(topic: Topic, data: PhraseData = {}): string {
   return text
     .replace(/\{item\}/g, item.toLowerCase())
     .replace(/\{Item\}/g, cap(item.toLowerCase()))
-    .replace(/\{count\}/g, String(data.count ?? 0));
+    .replace(/\{count\}/g, String(data.count ?? 0))
+    .replace(/\{text\}/g, data.text ?? '');
 }
 
 /** все фразы языка — словарь для бормотания во сне */

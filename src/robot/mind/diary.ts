@@ -8,6 +8,7 @@ import { FINDS, type FindId } from '../life/finds';
 import type { DayLog } from './memory';
 import type { Temperament, Trait } from './temperament';
 import { PROJECTS, type ProjectId } from './projects';
+import { DISCOVERIES, type DiscoveryId } from './discoveries';
 
 type Pair = [string, string];
 
@@ -153,6 +154,11 @@ export function composeEntry(log: DayLog, o: EntryOptions): string {
     telescope: ['Достроил телескоп! Посмотрел вверх — там что-то мерцает. Звёзды? Или пиксели?', 'Finished the telescope! I looked up and something twinkles. Stars? Or pixels?'],
     rocket: ['Запустил ракету! Она улетела за край экрана. Интересно, что она там увидит?', 'Launched my rocket! It flew past the edge of the screen. I wonder what it will see out there.'],
   };
+  // открытия — самое важное, что может случиться за день
+  for (const id of log.discoveries ?? []) {
+    const d = DISCOVERIES[id as DiscoveryId];
+    if (d) ev.push({ weight: 12, text: pick([d.diary]) });
+  }
   for (const id of log.built ?? []) {
     const line = BUILT[id as ProjectId];
     if (line) ev.push({ weight: 11, text: pick([line]) });

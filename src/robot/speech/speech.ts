@@ -60,6 +60,7 @@ const KIND: Record<Topic, Kind> = {
   projectDone: 'major',
   missedJump: 'minor',
   retryJump: 'minor',
+  discovery: 'major',
 };
 
 /** голос под текст: характер писков по теме */
@@ -97,6 +98,7 @@ const VOICE: Partial<Record<Topic, string>> = {
   projectDone: 'yay',
   missedJump: 'confused',
   retryJump: 'proud',
+  discovery: 'curious',
 };
 
 /** что можно сказать в тихом режиме (фокус, кино) */

@@ -150,6 +150,7 @@ export function setupEdge(ctx: RobotContext): EdgeControl {
     if (now && !atEdge) {
       brain.trigger('scared', 2500);
       ctx.say('edge');
+      ctx.memory.note('edge');
       brain.scene('sweat');
       brain.adjustMood(-0.03);
       clearInterval(edgeTimer);

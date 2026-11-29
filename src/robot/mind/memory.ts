@@ -23,7 +23,9 @@ export type MemoryKind =
   | 'ballHelp'
   /** его подняли мышью */
   | 'pickedUp'
-  | 'projectWork';
+  | 'projectWork'
+  /** подошёл к краю экрана и испугался */
+  | 'edge';
 
 export interface FindNote {
   id: string;
@@ -58,6 +60,8 @@ export interface DayLog {
   /** над каким проектом работал и что достроил */
   workedOn?: string;
   built?: string[];
+  /** что понял о мире в этот день */
+  discoveries?: string[];
 }
 
 const DAY_KEY = 'mimi.day';
@@ -171,6 +175,12 @@ export class DayMemory {
     this.rollover();
     this.day.workedOn = project;
     this.note('projectWork');
+  }
+
+  discovered(id: string) {
+    this.rollover();
+    this.day.discoveries = [...(this.day.discoveries ?? []), id];
+    this.dirty = true;
   }
 
   built(project: string) {

@@ -182,6 +182,18 @@ export function setupWalk(ctx: RobotContext, edge: EdgeControl): WalkControl {
     if (!looked) return false;
     // со старого окна уходим: пока летим, оно может оказаться загорожено новым
     if (sf.perch) edge.land(null);
+    // поначалу иногда не допрыгивает; с опытом — всё реже
+    const skill = ctx.skills.level('jump');
+    const miss = Math.random() < 0.4 * (1 - skill);
+    ctx.skills.practice('jump', miss ? 0.5 : 1);
+    if (miss) {
+      const short = top + Math.max(60, (sf.y - FLOOR_Y * k() - top) * 0.35) * k();
+      await jumpTo(lx, short);
+      edge.fall();
+      brain.trigger('sad', 1400, { intensity: 0.7 });
+      ctx.say('missedJump');
+      return false;
+    }
     if (!(await jumpTo(lx, top))) {
       if (sf.perch) edge.fall();
       return false;
@@ -285,8 +297,15 @@ export function setupWalk(ctx: RobotContext, edge: EdgeControl): WalkControl {
         const ok = await run(pick);
         if (ok && pick !== 'hop') ctx.habits.note(pick);
         if (ok && pick === 'climb') ctx.memory.note('climb');
-        // забраться некуда — просто прогуляться
-        if (pick === 'climb' && !ok && (await run('stroll'))) ctx.habits.note('stroll');
+        // не допрыгнул — смелый пробует ещё раз, осторожный идёт гулять
+        if (pick === 'climb' && !ok) {
+          const missed = edge.settled && !edge.surface()?.perch;
+          if (missed && Math.random() < 0.3 + 0.5 * ctx.trait('courage')) {
+            await new Promise((r) => window.setTimeout(r, 2500));
+            ctx.say('retryJump');
+            if (await run('climb')) ctx.habits.note('climb');
+          } else if (await run('stroll')) ctx.habits.note('stroll');
+        }
       }
     }
     if (!disposed) timer = window.setTimeout(decide, rand(35_000, 90_000));

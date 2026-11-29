@@ -301,6 +301,10 @@ export class RobotRenderer {
   private hands: HandsPose | null = null;
   private handArm = { left: 0, right: 0, fist: 0, item: 0, itemSide: 'left' as Side };
   private lookAt: { x: number; y: number } | null = null;
+  /** ночник, который Mimi построил: горит рядом, пока он спит ночью */
+  private lamp = 0;
+  private lampOn = false;
+
   /** равновесие на движущемся окне: -1..1, знак — куда тащат окно */
   private balance = 0;
   private balanceTarget = 0;
@@ -450,6 +454,10 @@ export class RobotRenderer {
     this.gazeBias = { x, y };
   }
 
+  setLamp(on: boolean) {
+    this.lampOn = on;
+  }
+
   /** окно под ногами тащат: v -1..1 (знак — направление); сам затухает */
   setBalance(v: number) {
     this.balanceTarget = Math.max(-1, Math.min(1, v));
@@ -563,7 +571,7 @@ export class RobotRenderer {
 
   /** сколько кадров в секунду нужно сейчас: в покое и во сне меньше, чтобы беречь процессор */
   private targetFps() {
-    const busy = this.scene || this.danceAmt > 0 || this.walkAmt > 0 || this.jumpPose !== 0 || this.balance !== 0 || this.hands || this.handArm.fist > 0.01 || this.active.some((a) => a.kind !== 'micro') || this.particles.length > 0;
+    const busy = this.scene || this.danceAmt > 0 || this.walkAmt > 0 || this.jumpPose !== 0 || this.balance !== 0 || (this.lamp > 0 && this.lamp < 1) || this.hands || this.handArm.fist > 0.01 || this.active.some((a) => a.kind !== 'micro') || this.particles.length > 0;
     if (busy || this.blink.start >= 0) return 60;
     if (this.emotion === 'sleep') return 15;
     if (this.emotion === 'idle' || this.emotion === 'sleepy') return 30;
@@ -915,6 +923,8 @@ export class RobotRenderer {
     this.handArm.item = approach(this.handArm.item, itemTarget, 10, dt);
     this.jumpPose = approach(this.jumpPose, this.jumpTarget, 18, dt);
     this.balance = approach(this.balance, this.balanceTarget, 12, dt);
+    this.lamp = approach(this.lamp, this.lampOn ? 1 : 0, 2, dt);
+    if (!this.lampOn && this.lamp < 0.01) this.lamp = 0;
     this.balanceTarget = approach(this.balanceTarget, 0, 4, dt);
     if (Math.abs(this.balance) < 0.005 && Math.abs(this.balanceTarget) < 0.005) this.balance = this.balanceTarget = 0;
     if (this.jumpTarget === 0 && Math.abs(this.jumpPose) < 0.005) this.jumpPose = 0;
@@ -991,6 +1001,7 @@ export class RobotRenderer {
 
     const m = this.motion;
     this.drawShadow(c, m.x, m.y);
+    if (this.lamp > 0) this.drawLamp(c, this.lamp);
 
     c.save();
     // сплющивание/вытягивание и наклон — относительно точки опоры на полу
@@ -1040,6 +1051,37 @@ export class RobotRenderer {
       c.restore();
     }
     this.drawParticles(c);
+  }
+
+  private drawLamp(c: CanvasRenderingContext2D, a: number) {
+    const x = 44;
+    const y = FLOOR_Y;
+    const flick = 0.92 + 0.08 * Math.sin(this.t * 3.1) * Math.sin(this.t * 1.7);
+    c.save();
+    // тёплый свет вокруг
+    const g = c.createRadialGradient(x, y - 26, 2, x, y - 26, 70);
+    g.addColorStop(0, `rgba(255,200,110,${0.45 * a * flick})`);
+    g.addColorStop(1, 'rgba(255,200,110,0)');
+    c.fillStyle = g;
+    c.beginPath();
+    c.arc(x, y - 26, 70, 0, TAU);
+    c.fill();
+    // подставка и кристалл-лампочка
+    c.globalAlpha = a;
+    c.fillStyle = '#8a96a8';
+    c.beginPath();
+    c.roundRect(x - 10, y - 8, 20, 8, 3);
+    c.fill();
+    c.fillRect(x - 2, y - 20, 4, 12);
+    c.fillStyle = `rgba(255,214,140,${flick})`;
+    c.beginPath();
+    c.moveTo(x, y - 40);
+    c.lineTo(x + 8, y - 28);
+    c.lineTo(x, y - 18);
+    c.lineTo(x - 8, y - 28);
+    c.closePath();
+    c.fill();
+    c.restore();
   }
 
   private drawShadow(c: CanvasRenderingContext2D, x: number, lift: number) {

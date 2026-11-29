@@ -11,6 +11,7 @@ import { CX, CY, FACE, TAU, popText, star, tri } from './sceneKit';
 import { WAVE2 } from './scenes2';
 import { WAVE3 } from './scenes3';
 import { WAVE4 } from './scenes4';
+import { WAVE5 } from './scenes5';
 import type { EmotionName, SceneName } from './emotions';
 import { tr } from '../i18n';
 import type { Overlay } from './expressions';
@@ -639,4 +640,4 @@ const WAVE1: Partial<Record<SceneName, Scene>> = {
   },
 };
 
-export const SCENES = { ...WAVE1, ...WAVE2, ...WAVE3, ...WAVE4 } as Record<SceneName, Scene>;
+export const SCENES = { ...WAVE1, ...WAVE2, ...WAVE3, ...WAVE4, ...WAVE5 } as Record<SceneName, Scene>;

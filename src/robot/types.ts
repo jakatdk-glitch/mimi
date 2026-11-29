@@ -6,6 +6,7 @@ import type { Feedback, Habits } from './life/habits';
 import type { PhraseData, Topic } from './speech/phrases';
 import type { DayMemory } from './mind/memory';
 import type { Temperament, Trait } from './mind/temperament';
+import type { Skills } from './mind/skills';
 import type { RobotRenderer } from './renderer';
 import type { SoundFx } from './sound';
 
@@ -41,6 +42,8 @@ export interface RobotContext {
   trait(t: Trait): number;
   /** память дня — из неё пишется дневник */
   memory: DayMemory;
+  /** навыки, которые растут с практикой */
+  skills: Skills;
   /** что вы сделали: для характера и для обучения привычкам */
   nudge(kind: Feedback | 'played'): void;
   /** сказать реплику в облачке (если позволяют настройки и пауза) */

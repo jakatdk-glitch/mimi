@@ -7,6 +7,7 @@ import { getLang } from '../../i18n';
 import { FINDS, type FindId } from '../life/finds';
 import type { DayLog } from './memory';
 import type { Temperament, Trait } from './temperament';
+import { PROJECTS, type ProjectId } from './projects';
 
 type Pair = [string, string];
 
@@ -138,6 +139,28 @@ export function composeEntry(log: DayLog, o: EntryOptions): string {
       text: ru()
         ? `Насобирал ${n} ${plural(n, ['находку', 'находки', 'находок'], ['', ''])}. Ничего редкого, но всё пригодится.`
         : `Collected ${n} finds. Nothing rare, but it all comes in handy.`,
+    });
+  }
+
+  // проекты: достроил — главное событие дня; просто работал — тоже стоит записать
+  const projectAcc = (id: string) => {
+    const p = PROJECTS[id as ProjectId];
+    return p ? (ru() ? p.ruAcc : `the ${p.en.toLowerCase()}`) : '';
+  };
+  const BUILT: Record<ProjectId, Pair> = {
+    radio: ['Достроил радио! Теперь у меня есть своя музыка.', 'Finished the radio! Now I have music of my own.'],
+    lamp: ['Достроил ночник! Теперь ночью не так темно.', 'Finished the night lamp! The nights are not so dark now.'],
+    telescope: ['Достроил телескоп! Посмотрел вверх — там что-то мерцает. Звёзды? Или пиксели?', 'Finished the telescope! I looked up and something twinkles. Stars? Or pixels?'],
+    rocket: ['Запустил ракету! Она улетела за край экрана. Интересно, что она там увидит?', 'Launched my rocket! It flew past the edge of the screen. I wonder what it will see out there.'],
+  };
+  for (const id of log.built ?? []) {
+    const line = BUILT[id as ProjectId];
+    if (line) ev.push({ weight: 11, text: pick([line]) });
+  }
+  if (log.workedOn && !(log.built ?? []).includes(log.workedOn)) {
+    ev.push({
+      weight: 3,
+      text: ru() ? `Работал над проектом: собираю ${projectAcc(log.workedOn)}.` : `Worked on my project: building ${projectAcc(log.workedOn)}.`,
     });
   }
 

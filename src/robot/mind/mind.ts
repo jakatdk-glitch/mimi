@@ -5,6 +5,7 @@ import { FINDS, type FindId } from '../life/finds';
 import type { RobotContext } from '../types';
 import { computeBeliefs, type Beliefs } from './beliefs';
 import { loadDiary, type FindNote, type MemoryKind } from './memory';
+import { isBuilt, loadProjects } from './projects';
 
 /** след события в настроении: вес и срок */
 interface Moodlet {
@@ -136,6 +137,9 @@ export function setupMind(ctx: RobotContext, walk: WalkControl): Mind {
     brain.moodBase = Math.max(0.15, Math.min(0.9, 0.5 + 0.2 * ctx.bond.level + moodSum()));
     const d = new Date();
     const nowMin = d.getHours() * 60 + d.getMinutes();
+    // ночник, который он построил, горит, пока он спит ночью
+    const night = d.getHours() >= 21 || d.getHours() < 7;
+    renderer.setLamp(night && (brain.emotion === 'sleep' || brain.emotion === 'sleepy') && isBuilt(loadProjects(), 'lamp'));
     const today = ctx.memory.today;
 
     // пришёл раньше или позже обычного — замечает (раз в день)

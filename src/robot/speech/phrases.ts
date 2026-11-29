@@ -45,7 +45,14 @@ export type Topic =
   | 'late'
   | 'expected'
   | 'restHint'
-  | 'invitePlay';
+  | 'invitePlay'
+  | 'projectStart'
+  | 'projectNeeds'
+  | 'projectWork'
+  | 'projectAlmost'
+  | 'projectDone'
+  | 'missedJump'
+  | 'retryJump';
 
 const G: Record<string, Lines> = {
   // общие кусочки
@@ -205,6 +212,36 @@ G.restHint = {
 G.invitePlay = {
   ru: ['Сыграем? Кликни меня!', 'Скучно... поиграем? Кликни!', 'Угадай руку? Кликни, если да'],
   en: ['Play with me? Click me!', 'Bored... let’s play? Click!', 'Guess the hand? Click if yes'],
+};
+
+// мастерская и навыки
+G.projectStart = {
+  ru: ['Новый проект: собираю {item}!', 'Придумал! Буду строить {item}', 'Начинаю {item}. Это будет что-то!'],
+  en: ['New project: building a {item}!', 'Got an idea! I will build a {item}', 'Starting a {item}. This will be something!'],
+};
+G.projectNeeds = {
+  ru: ['Не хватает деталей: {item}... поищу', 'Для проекта нужно: {item}', 'Эх, без такой детали никак: {item}'],
+  en: ['Missing parts: {item}... I’ll look around', 'The project needs: {item}', 'Can’t do it without: {item}'],
+};
+G.projectWork = {
+  ru: ['Ещё немного поработал над проектом', 'Собираю {item}. Продвигается!', 'Шаг за шагом...'],
+  en: ['Worked on my project a bit more', 'Building a {item}. Making progress!', 'Step by step...'],
+};
+G.projectAlmost = {
+  ru: ['{Item} почти готово!', 'Ещё чуть-чуть, и {item} заработает!'],
+  en: ['The {item} is almost ready!', 'Just a little more and the {item} will work!'],
+};
+G.projectDone = {
+  ru: ['Готово! Я построил {item}!', 'Ура! Достроил {item}!', 'Получилось! {Item} — моё лучшее изобретение'],
+  en: ['Done! I built a {item}!', 'Hooray! The {item} is finished!', 'It works! The {item} is my best invention'],
+};
+G.missedJump = {
+  ru: ['Не допрыгнул!', 'Ой... высоковато', 'Почти! Совсем чуть-чуть'],
+  en: ['Didn’t make it!', 'Oops... too high', 'Almost! So close'],
+};
+G.retryJump = {
+  ru: ['Ещё разок!', 'Сейчас получится!', 'Инженеры не сдаются!'],
+  en: ['One more time!', 'This time for sure!', 'Engineers don’t give up!'],
 };
 
 /** реплики с характером: используются, если черта выражена ярко */

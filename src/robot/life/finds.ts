@@ -61,11 +61,13 @@ export function loadCollection(): Collection {
 }
 
 /** случайная находка с учётом редкости */
-export function rollFind(): FindId {
-  const total = FIND_IDS.reduce((s, id) => s + FINDS[id].weight, 0);
+/** случайная находка с учётом редкости; wanted — то, что сейчас ищет специально (попадается чаще) */
+export function rollFind(wanted: FindId[] = []): FindId {
+  const w = (id: FindId) => FINDS[id].weight * (wanted.includes(id) ? 4 : 1);
+  const total = FIND_IDS.reduce((s, id) => s + w(id), 0);
   let r = Math.random() * total;
   for (const id of FIND_IDS) {
-    r -= FINDS[id].weight;
+    r -= w(id);
     if (r <= 0) return id;
   }
   return 'pebble';

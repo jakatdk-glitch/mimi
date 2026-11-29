@@ -22,7 +22,8 @@ export type MemoryKind =
   /** вы бросили мячик, когда он выдохся */
   | 'ballHelp'
   /** его подняли мышью */
-  | 'pickedUp';
+  | 'pickedUp'
+  | 'projectWork';
 
 export interface FindNote {
   id: string;
@@ -54,6 +55,9 @@ export interface DayLog {
   longestAway: number;
   /** когда вы впервые появились за день, минут от полуночи */
   firstSeen?: number;
+  /** над каким проектом работал и что достроил */
+  workedOn?: string;
+  built?: string[];
 }
 
 const DAY_KEY = 'mimi.day';
@@ -161,6 +165,18 @@ export class DayMemory {
     this.rollover();
     this.day.finds.push(f);
     this.note('find', 1, f);
+  }
+
+  workedOn(project: string) {
+    this.rollover();
+    this.day.workedOn = project;
+    this.note('projectWork');
+  }
+
+  built(project: string) {
+    this.rollover();
+    this.day.built = [...(this.day.built ?? []), project];
+    this.dirty = true;
   }
 
   game(g: GameNote) {

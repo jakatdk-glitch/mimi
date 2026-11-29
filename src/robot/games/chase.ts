@@ -55,7 +55,9 @@ export function playChase({ ctx, edge, done }: GameEnv): GameHandle {
 
       // бежит к курсору
       const dir = Math.abs(dx) > 14 * k ? Math.sign(dx) : 0;
-      x = clamp(x + dir * SPEED * k * dt, min, Math.max(min, max));
+      // с опытом бегает быстрее
+      const speed = SPEED * (1 + 0.6 * ctx.skills.level('agility'));
+      x = clamp(x + dir * speed * k * dt, min, Math.max(min, max));
       renderer.setWalk(dir, 2.2);
 
       // курсор над головой и рядом — прыжок
@@ -99,6 +101,7 @@ export function playChase({ ctx, edge, done }: GameEnv): GameHandle {
     brain.scene('score', { text: String(caught) });
     ctx.say('chaseEnd', { count: caught });
     ctx.memory.game({ game: 'chase', winner: 'none', score: caught });
+    ctx.skills.practice('agility');
     await clock.wait(2500);
     if (caught >= 3) {
       brain.trigger('proud', 2500);

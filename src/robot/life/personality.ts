@@ -2,6 +2,7 @@ import { listen } from '@tauri-apps/api/event';
 import type { RobotContext } from '../types';
 import { getLang } from '../../i18n';
 import { FINDS, addFind, rollFind } from './finds';
+import { Workshop } from '../mind/workshop';
 import { dayPart, type DayPart } from './routine';
 
 /** своё занятие не чаще, чем раз в столько */
@@ -10,9 +11,9 @@ const ACTIVITY_GAP_MS = 70_000;
 /** бодрость, к которой тянет время суток */
 const ENERGY_BY_PART: Record<DayPart, number> = { morning: 0.6, day: 0.85, evening: 0.5, night: 0.25 };
 
-type Activity = 'tinker' | 'mug' | 'find' | 'yoyo';
+type Activity = 'tinker' | 'mug' | 'find' | 'yoyo' | 'radio' | 'telescope' | 'rocket';
 
-const DURATION: Record<Activity, number> = { tinker: 6600, mug: 5000, find: 4600, yoyo: 4400 };
+const DURATION: Record<Activity, number> = { tinker: 6600, mug: 5000, find: 4600, yoyo: 4400, radio: 5500, telescope: 6000, rocket: 7000 };
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 
@@ -38,18 +39,30 @@ export function setupPersonality(ctx: RobotContext): Personality {
   const timers: number[] = [];
   const later = (ms: number, fn: () => void) => timers.push(window.setTimeout(fn, ms));
 
+  const workshop = new Workshop(ctx);
+
   const start = (a: Activity) => {
     lastActivity = performance.now();
-    ctx.habits.note(a);
-    if (a === 'tinker') {
-      // растяпа роняет пружинки чаще, аккуратный — реже
-      const oops = Math.random() < 0.12 + 0.4 * (1 - ctx.trait('tidiness'));
+    if (a !== 'radio' && a !== 'telescope' && a !== 'rocket') ctx.habits.note(a);
+    if (a === 'radio' || a === 'telescope' || a === 'rocket') {
+      // своё изобретение: послушать радио, посмотреть в телескоп, снова запустить ракету
+      brain.scene(a);
+      later(DURATION[a], () => brain.trigger('happy', 1500, { intensity: 0.8 }));
+      if (a === 'telescope') curiosity -= 0.3;
+      else playfulness -= 0.2;
+    } else if (a === 'tinker') {
+      // растяпа роняет пружинки чаще, аккуратный — реже; с опытом всё реже
+      const craft = ctx.skills.level('craft');
+      const oops = Math.random() < (0.12 + 0.4 * (1 - ctx.trait('tidiness'))) * (1 - 0.6 * craft);
+      ctx.skills.practice('craft');
       brain.scene('tinker', { variant: oops ? 1 : 0 });
       later(4300, () => {
         if (oops) brain.trigger('surprised', 700, { then: { emotion: 'confused', ms: 1600 } });
         else brain.trigger('proud', 2000);
-        ctx.say(oops ? 'tinkerOops' : 'tinkerOk');
         ctx.memory.note(oops ? 'tinkerOops' : 'tinkerOk');
+        // работа над проектом важнее обычной реплики «работает!»
+        if (workshop.current) workshop.work(!oops);
+        else ctx.say(oops ? 'tinkerOops' : 'tinkerOk');
       });
       curiosity -= 0.3;
       energy -= 0.05;
@@ -58,7 +71,8 @@ export function setupPersonality(ctx: RobotContext): Personality {
       later(DURATION.mug, () => brain.trigger('happy', 1200, { intensity: 0.5 }));
       energy += 0.15;
     } else if (a === 'find') {
-      const item = rollFind();
+      // если для проекта не хватает деталей — ищет именно их
+      const item = rollFind(workshop.wanted());
       brain.scene('find', { item });
       later(2300, () => {
         const first = addFind(item);
@@ -88,10 +102,17 @@ export function setupPersonality(ctx: RobotContext): Personality {
     if (performance.now() - lastActivity < ACTIVITY_GAP_MS) return false;
     const code = app === 'code' ? 2 : 1;
     // характер задаёт желание, привычки — то, что вам нравится в это время суток
-    const h = (a: Activity) => ctx.habits.factor(a);
+    const h = (a: 'tinker' | 'mug' | 'find' | 'yoyo') => ctx.habits.factor(a);
+    // проект ждёт работы — в мастерскую тянет сильнее; не хватает деталей — тянет искать
+    const project = workshop.ready() ? 1.6 : 1;
+    const seek = workshop.wanted().length ? 1.5 : 1;
+    const gadget = (id: 'radio' | 'telescope' | 'rocket', w: number) => (workshop.built(id) ? w : 0);
     const options: [Activity | null, number][] = [
-      ['tinker', curiosity * energy * code * h('tinker')],
-      ['find', curiosity * 0.7 * h('find') * (0.5 + ctx.trait('curiosity'))],
+      ['tinker', curiosity * energy * code * h('tinker') * project],
+      ['radio', gadget('radio', playfulness * 0.5)],
+      ['telescope', gadget('telescope', curiosity * 0.5)],
+      ['rocket', gadget('rocket', 0.08)],
+      ['find', curiosity * 0.7 * h('find') * (0.5 + ctx.trait('curiosity')) * seek],
       ['yoyo', playfulness * energy * h('yoyo') * (0.5 + ctx.trait('mischief'))],
       ['mug', (1 - energy) * 0.7 * h('mug')],
       // как раньше: мысли, муха, пинг-понг

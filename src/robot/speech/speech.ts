@@ -53,6 +53,13 @@ const KIND: Record<Topic, Kind> = {
   expected: 'major',
   restHint: 'major',
   invitePlay: 'major',
+  projectStart: 'major',
+  projectNeeds: 'minor',
+  projectWork: 'minor',
+  projectAlmost: 'major',
+  projectDone: 'major',
+  missedJump: 'minor',
+  retryJump: 'minor',
 };
 
 /** голос под текст: характер писков по теме */
@@ -85,6 +92,11 @@ const VOICE: Partial<Record<Topic, string>> = {
   expected: 'greeting',
   restHint: 'curious',
   invitePlay: 'curious',
+  projectStart: 'curious',
+  projectNeeds: 'thinking',
+  projectDone: 'yay',
+  missedJump: 'confused',
+  retryJump: 'proud',
 };
 
 /** что можно сказать в тихом режиме (фокус, кино) */

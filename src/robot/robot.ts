@@ -18,6 +18,7 @@ import { Bond } from './life/bond';
 import { Habits } from './life/habits';
 import { setupSpeech } from './speech/speech';
 import { DayMemory } from './mind/memory';
+import { Skills } from './mind/skills';
 import { setupMind } from './mind/mind';
 import { isMimiBirthday, loadTemperament } from './mind/temperament';
 import { setPhraseTemperament } from './speech/phrases';
@@ -200,6 +201,7 @@ export function createRobot(
     temperament,
     trait: (t) => temperament.traits[t] ?? 0.5,
     memory,
+    skills: new Skills(),
     say: () => {},
     nudge: (kind) => {
       if (kind !== 'played') habits.feedback(kind);

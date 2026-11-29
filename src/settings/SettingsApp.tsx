@@ -9,12 +9,14 @@ import { IS_TAURI } from '../platform/tauri';
 import { DevPanel, type MetronomeState } from '../robot/DevPanel';
 import { AUDIO_EVENT, loudnessThreshold, type AudioFrame } from '../robot/input/audio';
 import { readBond } from '../robot/life/bond';
-import { FINDS, FIND_IDS, loadCollection } from '../robot/life/finds';
+import { FINDS, FIND_IDS, loadCollection, type FindId } from '../robot/life/finds';
 import { favorites, forgetHabits, type HabitAction } from '../robot/life/habits';
 import { composeEntry, formatDate } from '../robot/mind/diary';
 import { loadDiary, loadToday } from '../robot/mind/memory';
 import { ageDays, describe, readTemperament } from '../robot/mind/temperament';
 import { computeBeliefs, describeBeliefs } from '../robot/mind/beliefs';
+import { loadProjects, missingParts, PROJECTS, PROJECT_ORDER } from '../robot/mind/projects';
+import { skillLevel, type Skill } from '../robot/mind/skills';
 import type { FocusState } from '../robot/life/focus';
 import { ACCESSORIES, SHELLS, SHELL_NAMES, type Accessory, type AccessoryChoice, type ShellName } from '../robot/skins';
 import { soundNames } from '../robot/sound';
@@ -291,6 +293,80 @@ function Character() {
   );
 }
 
+function Workshop() {
+  const [st, setSt] = useState(loadProjects);
+  useEffect(() => {
+    const t = window.setInterval(() => setSt(loadProjects()), 5000);
+    return () => clearInterval(t);
+  }, []);
+  const cur = st.current;
+  const def = cur ? PROJECTS[cur] : null;
+  const missing = cur ? missingParts(cur) : [];
+  const name = (id: keyof typeof PROJECTS) => tr(PROJECTS[id].ru, PROJECTS[id].en);
+  return (
+    <>
+      <div className="row">
+        <span className="row-label">
+          {tr('Мастерская', 'Workshop')}
+          <small>
+            {def && cur
+              ? `${tr('строит', 'building')}: ${def.emoji} ${name(cur)} · ${tr('сеансов', 'sessions')} ${st.progress}/${def.sessions}`
+              : tr('всё построено! ракета улетела за край экрана', 'everything is built! the rocket flew past the edge')}
+          </small>
+        </span>
+        <span className="row-control">
+          <output>{PROJECT_ORDER.map((id) => (st.built.some((b) => b.id === id) ? PROJECTS[id].emoji : '·')).join(' ')}</output>
+        </span>
+      </div>
+      {def && (
+        <div className="parts">
+          {Object.entries(def.parts).map(([part, n]) => {
+            const ok = !missing.includes(part as FindId);
+            const f = FINDS[part as FindId];
+            return (
+              <span key={part} className={`part ${ok ? 'ok' : ''}`} title={tr(f.ru, f.en)}>
+                {f.emoji}
+                {n > 1 && <small>×{n}</small>} {ok ? '✓' : ''}
+              </span>
+            );
+          })}
+          <span className="progress">
+            <span style={{ width: `${(st.progress / def.sessions) * 100}%` }} />
+          </span>
+        </div>
+      )}
+    </>
+  );
+}
+
+const SKILL_LABELS: Record<Skill, [string, string]> = {
+  craft: ['Мастерство', 'Craft'],
+  jump: ['Прыжки', 'Jumping'],
+  agility: ['Ловкость', 'Agility'],
+};
+
+function SkillsRow() {
+  const [lv] = useState(() => (['craft', 'jump', 'agility'] as Skill[]).map((s) => [s, skillLevel(s)] as const));
+  return (
+    <div className="row">
+      <span className="row-label">
+        {tr('Навыки', 'Skills')}
+        <small>{tr('растут с практикой', 'grow with practice')}</small>
+      </span>
+      <span className="row-control skills">
+        {lv.map(([s, v]) => (
+          <span key={s} title={`${tr(...SKILL_LABELS[s])}: ${Math.round(v * 100)}%`}>
+            <small>{tr(...SKILL_LABELS[s])}</small>
+            <span className="meter-mini">
+              <span style={{ width: `${Math.round(v * 100)}%` }} />
+            </span>
+          </span>
+        ))}
+      </span>
+    </div>
+  );
+}
+
 function Thoughts() {
   const [b] = useState(() => computeBeliefs([...loadDiary(), loadToday()]));
   const lines = describeBeliefs(b);
@@ -556,6 +632,8 @@ export default function SettingsApp() {
         <Character />
         <Friendship />
         <Finds />
+        <Workshop />
+        <SkillsRow />
         <Learned />
         <Thoughts />
         <Diary />

@@ -299,7 +299,8 @@ pub fn run() {
             sounds::read_sound,
             sounds::open_sounds_folder,
             outside::call_state,
-            pictures::save_picture
+            pictures::save_picture,
+            pictures::file_info
         ])
         .setup(|app| {
             i18n::init();

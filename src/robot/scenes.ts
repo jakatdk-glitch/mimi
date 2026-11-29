@@ -58,7 +58,7 @@ export interface SceneData {
   minute?: number;
   /** уровни полос для эквалайзера, 0..1; объект обновляется снаружи на лету */
   levels?: { bass: number; mid: number; treble: number };
-  /** надпись (год на Новый год) */
+  /** надпись (год на Новый год); значок вкуса на «печеньке» (eat) */
   text?: string;
   /** что нашёл (сценка find); что снится (dreamDay) */
   item?: string;
@@ -629,8 +629,16 @@ const WAVE1: Partial<Record<SceneName, Scene>> = {
         c.closePath();
         c.fill();
         c.stroke();
-        c.fillStyle = '#8a96a8';
-        for (let i = 0; i < 3; i++) c.fillRect(-5, -3 + i * 4, 10, 1.5);
+        if (s.data.text) {
+          // значок вкуса: картинка, музыка, «острое»…
+          c.font = '14px "Segoe UI Emoji", "Segoe UI Symbol", sans-serif';
+          c.textAlign = 'center';
+          c.textBaseline = 'middle';
+          c.fillText(s.data.text, 0, 1);
+        } else {
+          c.fillStyle = '#8a96a8';
+          for (let i = 0; i < 3; i++) c.fillRect(-5, -3 + i * 4, 10, 1.5);
+        }
         c.restore();
       }
       // крошки

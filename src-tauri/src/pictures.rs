@@ -1,4 +1,4 @@
-//! Рисунки Mimi: сохранить PNG в «Изображения\Mimi» и показать папку.
+//! Рисунки Mimi: сохранить PNG в «Изображения\Mimi» и показать папку. И сведения о файлах для кормления.
 
 use tauri::{AppHandle, Manager};
 
@@ -17,4 +17,24 @@ pub async fn save_picture(app: AppHandle, name: String, bytes: Vec<u8>) -> Resul
     // папку не открылось показать — не беда, файл уже сохранён
     let _ = crate::sounds::open_folder(&dir);
     Ok(path.to_string_lossy().into_owned())
+}
+
+#[derive(serde::Serialize)]
+pub struct FileInfo {
+    size: u64,
+    dir: bool,
+}
+
+/// Размер и «папка ли» для файлов, которые перетащили на Mimi («распробовать»).
+/// Содержимое не читается — только сведения файловой системы.
+#[tauri::command]
+pub fn file_info(paths: Vec<String>) -> Vec<FileInfo> {
+    paths
+        .iter()
+        .take(50)
+        .map(|p| match std::fs::metadata(p) {
+            Ok(m) => FileInfo { size: m.len(), dir: m.is_dir() },
+            Err(_) => FileInfo { size: 0, dir: false },
+        })
+        .collect()
 }

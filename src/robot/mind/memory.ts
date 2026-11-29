@@ -57,7 +57,10 @@ export type MemoryKind =
   | 'handshake'
   /** жесты курсором: закружили, убаюкали */
   | 'spun'
-  | 'lulled';
+  | 'lulled'
+  /** покормили файлом; среди еды было любимое */
+  | 'fed'
+  | 'fedFavorite';
 
 export interface FindNote {
   id: string;

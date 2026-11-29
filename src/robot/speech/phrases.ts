@@ -106,7 +106,21 @@ export type Topic =
   | 'handshakeOffer'
   | 'spin'
   | 'tickle'
-  | 'lullaby';
+  | 'lullaby'
+  | 'tasteImage'
+  | 'tasteMusic'
+  | 'tasteVideo'
+  | 'tasteText'
+  | 'tasteCode'
+  | 'tasteTable'
+  | 'tasteArchive'
+  | 'tasteSpicy'
+  | 'tasteFolder'
+  | 'tasteMystery'
+  | 'tasteFavorite'
+  | 'tasteFeast'
+  | 'tasteHeavy'
+  | 'tasteTiny';
 
 const G: Record<string, Lines> = {
   // общие кусочки
@@ -466,6 +480,22 @@ G.drawFriends = {
   ru: ['Это мы с тобой!', 'Нарисовал нас! Повешу на стенку', 'Смотри, это мы. Держимся за руки'],
   en: ['This is us!', 'I drew us! Going on my wall', 'Look, it’s us. Holding hands'],
 };
+
+// кормление: вкус файла по расширению и размеру
+G.tasteImage = { ru: ['Картинка! Хрустит!', 'М-м, хрустящая картинка', 'Вкусные пиксели!'], en: ['A picture! Crunchy!', 'Mm, a crunchy picture', 'Tasty pixels!'] };
+G.tasteMusic = { ru: ['Музыка! Вкусно и ритмично', 'Ням, со вкусом бита!', 'Музыкальная! Тянет танцевать'], en: ['Music! Tasty and rhythmic', 'Yum, beat-flavoured!', 'Musical! Makes me want to dance'] };
+G.tasteVideo = { ru: ['Кино! Как попкорн', 'Целое видео! Долго жевал'], en: ['A movie! Like popcorn', 'A whole video! Took a while to chew'] };
+G.tasteText = { ru: ['Буквы... Суховато, но полезно', 'Текст! Буквы хрустят на зубах', 'Документ. Питательно'], en: ['Letters... A bit dry but healthy', 'Text! The letters crunch', 'A document. Nutritious'] };
+G.tasteCode = { ru: ['Код! Вкуснятина для инженера', 'М-м, с фигурными скобками!', 'Код! Скомпилировался прямо в животе'], en: ['Code! A treat for an engineer', 'Mm, with curly braces!', 'Code! Compiled right in my tummy'] };
+G.tasteTable = { ru: ['Табличка! Как вафля', 'Клеточки! Хрустящие'], en: ['A spreadsheet! Like a waffle', 'Little cells! Crunchy'] };
+G.tasteArchive = { ru: ['Упаковано... Не разжевать!', 'Это в обёртке! Как открыть?'], en: ['It’s packed... Can’t chew it!', 'Still in the wrapper! How do I open it?'] };
+G.tasteSpicy = { ru: ['Ай! Острое!', 'Ух, программа — острая!', 'Горячо-горячо!'], en: ['Ow! Spicy!', 'Whoa, programs are spicy!', 'Hot-hot-hot!'] };
+G.tasteFolder = { ru: ['Целая коробка!', 'Папка! Там внутри ещё что-то', 'Ого, с начинкой!'], en: ['A whole box!', 'A folder! Something inside', 'Whoa, with filling!'] };
+G.tasteMystery = { ru: ['Хм, а что это было?', 'Непонятный вкус...', 'Странное. Но съедобное'], en: ['Hmm, what was that?', 'Weird taste...', 'Strange. But edible'] };
+G.tasteFavorite = { ru: ['Моё любимое — {item}!', 'Ура, {item}! Обожаю', 'Это же моё любимое!'], en: ['My favourite: {item}!', 'Yay, {item}! I love it', 'My favourite!'] };
+G.tasteFeast = { ru: ['Целый обед!', 'Сколько всего! Пир!', 'Ох, наелся...'], en: ['A whole feast!', 'So much food!', 'Oof, I’m stuffed...'] };
+G.tasteHeavy = { ru: ['Ох, тяжёлое... Еле прожевал', 'Огромный! Это на неделю'], en: ['Oof, heavy... Barely chewed it', 'Huge! That’s a week’s worth'] };
+G.tasteTiny = { ru: ['На один зубок!', 'Крошка! Ещё?'], en: ['Just a nibble!', 'A crumb! More?'] };
 
 // жесты курсором
 G.spin = {

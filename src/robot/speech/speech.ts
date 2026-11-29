@@ -114,6 +114,20 @@ const KIND: Record<Topic, Kind> = {
   spin: 'major',
   tickle: 'minor',
   lullaby: 'major',
+  tasteImage: 'major',
+  tasteMusic: 'major',
+  tasteVideo: 'major',
+  tasteText: 'major',
+  tasteCode: 'major',
+  tasteTable: 'major',
+  tasteArchive: 'major',
+  tasteSpicy: 'major',
+  tasteFolder: 'major',
+  tasteMystery: 'major',
+  tasteFavorite: 'major',
+  tasteFeast: 'major',
+  tasteHeavy: 'major',
+  tasteTiny: 'major',
 };
 
 /** голос под текст: характер писков по теме */
@@ -204,6 +218,20 @@ const VOICE: Partial<Record<Topic, string>> = {
   spin: 'dizzy',
   tickle: 'tease',
   lullaby: 'sleepy',
+  tasteImage: 'yay',
+  tasteMusic: 'yay',
+  tasteVideo: 'happy',
+  tasteText: 'thinking',
+  tasteCode: 'proud',
+  tasteTable: 'happy',
+  tasteArchive: 'confused',
+  tasteSpicy: 'surprised',
+  tasteFolder: 'surprised',
+  tasteMystery: 'curious',
+  tasteFavorite: 'love',
+  tasteFeast: 'yay',
+  tasteHeavy: 'sleepy',
+  tasteTiny: 'curious',
 };
 
 /** что можно сказать в тихом режиме (фокус, кино) */

@@ -19,6 +19,7 @@ import { DISCOVERIES, DISCOVERY_ORDER, loadDiscoveries } from '../robot/mind/dis
 import { loadProjects, missingParts, PROJECTS, PROJECT_ORDER } from '../robot/mind/projects';
 import { skillLevel, type Skill } from '../robot/mind/skills';
 import { loadHandshake } from '../robot/life/handshake';
+import { favoriteTaste, loadTastes, TASTE_ICON, TASTE_NAMES, type Taste } from '../robot/life/taste';
 import { loadDrawings, renderDrawing, STAGE_TITLES, type Drawing } from '../robot/mind/drawing';
 import { daysToFull, moonLight, moonName, moonPhase, MOON_NAMES, nextShower, showerTonight, type MoonName } from '../robot/mind/sky';
 import type { FocusState } from '../robot/life/focus';
@@ -450,6 +451,26 @@ function World() {
   );
 }
 
+/** что Mimi любит есть и что уже ел (только вкусы, никаких имён файлов) */
+function Food() {
+  const [eaten] = useState(loadTastes);
+  const fav = favoriteTaste(readTemperament());
+  const list = (Object.entries(eaten) as [Taste, number][]).sort((a, b) => b[1] - a[1]);
+  return (
+    <div className="row">
+      <span className="row-label">
+        {tr('Еда', 'Food')}
+        <small>
+          {`${tr('любимое', 'favourite')}: ${TASTE_ICON[fav]} ${tr(...TASTE_NAMES[fav])}`}
+          {list.length
+            ? ` · ${tr('ел', 'ate')}: ${list.map(([t, n]) => `${TASTE_ICON[t]} ${n}`).join(' ')}`
+            : ` · ${tr('перетащи на него файл — распробует по названию, не открывая', 'drop a file on Mimi to taste it by name, without opening it')}`}
+        </small>
+      </span>
+    </div>
+  );
+}
+
 const ZONE_LABELS: Record<string, [string, string]> = {
   head: ['голова', 'head'],
   left: ['ручка слева', 'left hand'],
@@ -846,6 +867,7 @@ export default function SettingsApp() {
         <Sky />
         <Drawings />
         <Handshake />
+        <Food />
         <Diary />
         <Pomodoro s={s} set={set} />
       </section>

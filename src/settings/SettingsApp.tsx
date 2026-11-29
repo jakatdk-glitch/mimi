@@ -520,6 +520,13 @@ export default function SettingsApp() {
             <option value="classic">{tr('Классический', 'Classic')}</option>
           </select>
         </Row>
+        <Row label={tr('Реплики в облачке', 'Speech bubble')} hint={tr('короткие фразы над головой, без ИИ', 'short phrases above the head, no AI')}>
+          <select value={s.chatter} onChange={(e) => set('chatter', e.target.value as Settings['chatter'])}>
+            <option value="often">{tr('Часто', 'Often')}</option>
+            <option value="sometimes">{tr('Иногда', 'Sometimes')}</option>
+            <option value="never">{tr('Никогда', 'Never')}</option>
+          </select>
+        </Row>
         <Row label={tr('Сценки', 'Scenes')} hint={tr('мультики на экране, игры', 'screen cartoons, games')}>
           <Slider value={s.sceneVolume} min={0} max={1} step={0.05} onChange={(v) => set('sceneVolume', v)} format={pct} />
         </Row>

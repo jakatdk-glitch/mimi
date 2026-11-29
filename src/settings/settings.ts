@@ -3,6 +3,7 @@ import { IS_TAURI } from '../platform/tauri';
 import type { AccessoryChoice, ShellName } from '../robot/skins';
 import type { LangChoice } from '../i18n';
 import type { VoiceStyle } from '../robot/sound';
+import type { Chatter } from '../robot/speech/speech';
 
 export interface Settings {
   /** язык интерфейса */
@@ -27,6 +28,8 @@ export interface Settings {
   sceneVolume: number;
   /** голос: живые фразы из писков или прежние одинаковые звуки */
   voice: VoiceStyle;
+  /** реплики в облачке: часто, иногда, никогда */
+  chatter: Chatter;
   muted: boolean;
   dnd: boolean;
   sleepAfterMin: number;
@@ -62,6 +65,7 @@ export const DEFAULT_SETTINGS: Settings = {
   reactionVolume: 1,
   sceneVolume: 1,
   voice: 'live',
+  chatter: 'sometimes',
   muted: false,
   dnd: false,
   sleepAfterMin: 3,

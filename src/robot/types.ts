@@ -3,6 +3,7 @@ import type { Settings } from '../settings/settings';
 import type { Brain } from './brain';
 import type { Bond } from './life/bond';
 import type { Feedback, Habits } from './life/habits';
+import type { PhraseData, Topic } from './speech/phrases';
 import type { RobotRenderer } from './renderer';
 import type { SoundFx } from './sound';
 
@@ -34,6 +35,8 @@ export interface RobotContext {
   habits: Habits;
   /** что вы сделали: для характера и для обучения привычкам */
   nudge(kind: Feedback | 'played'): void;
+  /** сказать реплику в облачке (если позволяют настройки и пауза) */
+  say(topic: Topic, data?: PhraseData): void;
   /** клик по роботу вне игры (например, показать, сколько осталось фокуса); true — обработан */
   clickHook: ((x: number, y: number) => boolean) | null;
 }

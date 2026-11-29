@@ -48,6 +48,7 @@ export function setupFocus(ctx: RobotContext): FocusControl {
     brain.react('attention');
     // кивнул и показал, сколько времени впереди
     brain.scene('score', { text: mmss(endsAt - Date.now()) });
+    ctx.say('focus');
     publish();
   };
 
@@ -71,6 +72,7 @@ export function setupFocus(ctx: RobotContext): FocusControl {
     brain.react('greeting');
     brain.trigger('happy', 2000, { intensity: 1.2 });
     renderer.emitParticle('exclaim');
+    ctx.say(calls === 1 ? 'break' : 'breakAgain');
   };
 
   const stop = () => {

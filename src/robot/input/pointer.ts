@@ -199,6 +199,7 @@ export function setupPointer(ctx: RobotContext): () => void {
     if (clicks.length >= 8 + patience || (clicks.length >= 3 + patience && brain.emotion === 'annoyed')) {
       clicks = [];
       ctx.nudge('annoyed');
+      ctx.say('angry');
       brain.trigger('angry', 2600, { then: { emotion: 'annoyed', ms: 1800 } });
       brain.adjustMood(-0.08);
     } else if (clicks.length >= 5 + patience) {
@@ -212,6 +213,7 @@ export function setupPointer(ctx: RobotContext): () => void {
     } else {
       brain.trigger('happy', 1100, { intensity: 0.6 });
       ctx.nudge('clicked');
+      ctx.say('click');
     }
   };
 

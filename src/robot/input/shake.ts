@@ -69,6 +69,7 @@ export function setupShake(ctx: RobotContext): () => void {
       });
       brain.adjustMood(-0.15);
       ctx.nudge('shaken');
+      ctx.say('dizzy');
     }
   });
 

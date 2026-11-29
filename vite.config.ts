@@ -20,6 +20,7 @@ export default defineConfig({
         main: resolve(root, 'index.html'),
         settings: resolve(root, 'settings.html'),
         ball: resolve(root, 'ball.html'),
+        bubble: resolve(root, 'bubble.html'),
       },
     },
   },

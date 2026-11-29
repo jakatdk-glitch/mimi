@@ -16,6 +16,7 @@ import { setupGames } from './games';
 import { setupLife, type LifeControl } from './life';
 import { Bond } from './life/bond';
 import { Habits } from './life/habits';
+import { setupSpeech } from './speech/speech';
 import { seasonalAccessory } from './skins';
 import { resolveLang, setLang } from '../i18n';
 import { BASE, type RobotRenderer } from './renderer';
@@ -65,7 +66,10 @@ export function createRobot(
     renderer.setEmotion(next, intensity);
     if (next !== prev) sound.play(next, prev, intensity);
     // гладят всё дольше — мурлычет снова
-    else if (next === 'love' && intensity > 1) sound.play('love', undefined, intensity);
+    else if (next === 'love' && intensity > 1) {
+      sound.play('love', undefined, intensity);
+      if (intensity >= 2) ctx.say('purr');
+    }
     onEmotion?.(next);
     // додумался! после размышления часто загорается лампочка
     if (prev === 'thinking' && next !== 'thinking' && Math.random() < 0.6) brain.scene('idea');
@@ -186,6 +190,7 @@ export function createRobot(
     },
     clickHook: null,
     habits,
+    say: () => {},
     nudge: (kind) => {
       if (kind !== 'played') habits.feedback(kind);
     },
@@ -284,6 +289,9 @@ export function createRobot(
     cleanups.push(setupPointer(ctx), setupShake(ctx), setupFeed(ctx));
     edge = setupEdge(ctx);
     const walk = setupWalk(ctx, edge);
+    const speech = setupSpeech(ctx);
+    ctx.say = (topic, data) => speech.say(topic, data);
+    cleanups.push(() => speech.dispose());
     life = setupLife(ctx);
     cleanups.push(() => walk.dispose(), setupGames(ctx, edge, walk), () => life?.dispose());
     // для отладки через инструменты разработчика: window.mimi.brain.emotion и т.п.

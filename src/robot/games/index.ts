@@ -41,6 +41,7 @@ export function setupGames(ctx: RobotContext, edge: EdgeControl, walk: WalkContr
     if (toggleOff || ctx.settings().dnd) return;
     ctx.game.active = name;
     ctx.nudge('gameStarted');
+    ctx.say('gameStart');
     const handle: GameHandle = GAMES[name]({
       ctx,
       edge,

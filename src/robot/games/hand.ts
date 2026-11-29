@@ -72,6 +72,7 @@ export function playHand({ ctx, done }: GameEnv): GameHandle {
       you++;
       sound.playScene('ding');
       sound.say('yay');
+      ctx.say('handRight');
       brain.trigger('surprised', 600, { then: { emotion: 'happy', ms: 1400 } });
     } else {
       me++;
@@ -81,6 +82,7 @@ export function playHand({ ctx, done }: GameEnv): GameHandle {
       renderer.setLookAt(FIST[other(choice)]);
       sound.playScene('twinkle');
       sound.say('tease');
+      ctx.say('handWrong');
       brain.react('giggle');
       brain.trigger('happy', 1400);
     }
@@ -109,6 +111,7 @@ export function playHand({ ctx, done }: GameEnv): GameHandle {
     brain.setCondition('game', null);
     brain.scene('score', { text: `${you} : ${me}` });
     await clock.wait(2500);
+    ctx.say(you > me ? 'youWon' : 'mimiWon');
     if (you > me) {
       // вы выиграли — радуется за вас
       brain.trigger('happy', 2500, { intensity: 1.4 });

@@ -120,6 +120,7 @@ export function playBall({ ctx, edge, walk, done }: GameEnv): GameHandle {
           // набегался — теперь ваша очередь бросать
           brain.setCondition('game', null);
           brain.trigger('sleepy', 1500);
+          ctx.say('ballTired');
           renderer.emitParticle('dots');
         }
       }

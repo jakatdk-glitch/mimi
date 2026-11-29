@@ -122,6 +122,29 @@ async fn open_ball(app: AppHandle, x: i32, y: i32) -> Result<(), String> {
     w.show().map_err(|e| e.to_string())
 }
 
+/// Облачко с репликами над роботом: прозрачное окно, сквозь которое проходят клики.
+/// Создаётся один раз и прячется между репликами; позицию и текст задаёт само облачко.
+#[tauri::command]
+async fn open_bubble(app: AppHandle) -> Result<(), String> {
+    if app.get_webview_window("bubble").is_some() {
+        return Ok(());
+    }
+    dev_webview_args(WebviewWindowBuilder::new(&app, "bubble", WebviewUrl::App("bubble.html".into())))
+        .title("Mimi")
+        .inner_size(260.0, 130.0)
+        .transparent(true)
+        .decorations(false)
+        .always_on_top(true)
+        .skip_taskbar(true)
+        .resizable(false)
+        .shadow(false)
+        .focused(false)
+        .visible(false)
+        .build()
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
 #[tauri::command]
 async fn close_ball(app: AppHandle) -> Result<(), String> {
     if let Some(w) = app.get_webview_window("ball") {
@@ -164,6 +187,7 @@ pub fn run() {
             open_settings,
             open_ball,
             close_ball,
+            open_bubble,
             mouse_down,
             set_audio_enabled,
             tray::sync_tray,

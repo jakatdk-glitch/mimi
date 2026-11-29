@@ -1,5 +1,6 @@
 import { listen } from '@tauri-apps/api/event';
 import type { RobotContext } from '../types';
+import { getLang } from '../../i18n';
 import { FINDS, addFind, rollFind } from './finds';
 import { dayPart, type DayPart } from './routine';
 
@@ -46,6 +47,7 @@ export function setupPersonality(ctx: RobotContext): Personality {
       later(4300, () => {
         if (oops) brain.trigger('surprised', 700, { then: { emotion: 'confused', ms: 1600 } });
         else brain.trigger('proud', 2000);
+        ctx.say(oops ? 'tinkerOops' : 'tinkerOk');
       });
       curiosity -= 0.3;
       energy -= 0.05;
@@ -62,6 +64,8 @@ export function setupPersonality(ctx: RobotContext): Personality {
         // новая вещь в коллекции — радуется сильнее, легендарная — конфетти
         brain.trigger('happy', 1800, { intensity: first ? 1.3 : 0.8 });
         if (first && rarity === 'legendary') later(1900, () => brain.scene('confetti'));
+        const name = FINDS[item][getLang()];
+        later(1600, () => ctx.say(rarity === 'legendary' ? 'findLegendary' : first ? 'findNew' : 'find', { item: name }));
       });
       curiosity -= 0.25;
     } else {

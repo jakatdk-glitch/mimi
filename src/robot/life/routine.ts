@@ -43,6 +43,7 @@ export function setupRoutine(ctx: RobotContext): () => void {
     const love = ctx.bond.level;
     const greet = () => {
       brain.react('greeting');
+      ctx.say(awayMs > H ? 'welcomeLong' : 'welcome');
       if (awayMs > 4 * H) {
         brain.trigger('happy', 3000, { intensity: 1.5, then: love > 0.3 ? { emotion: 'love', ms: 1800 } : undefined });
         if (love > 0.3) brain.scene('confetti');
@@ -55,7 +56,10 @@ export function setupRoutine(ctx: RobotContext): () => void {
     // первая встреча за утро — сначала потягивается
     if (firstToday && dayPart() === 'morning') {
       brain.scene('yawn');
-      later(2800, greet);
+      later(2800, () => {
+        greet();
+        ctx.say('morning');
+      });
     } else {
       greet();
     }
@@ -86,6 +90,7 @@ export function setupRoutine(ctx: RobotContext): () => void {
     if (h >= 1 && h < 5 && active && !brain.asleep && !brain.quiet && !ctx.game.active && now - lastBedtime > BEDTIME_EVERY_MS) {
       lastBedtime = now;
       brain.scene('bedtime');
+      later(3600, () => ctx.say('bedtime'));
     }
 
     // с крепкой дружбой иногда просто радостно на вас поглядывает
@@ -103,7 +108,11 @@ export function setupRoutine(ctx: RobotContext): () => void {
     lastSeen = 0;
   }
   if (lastSeen && Date.now() - lastSeen > H) later(2600, () => welcomeBack(Date.now() - lastSeen));
-  else later(2600, () => ctx.bond.touchDay());
+  else
+    later(2600, () => {
+      ctx.bond.touchDay();
+      ctx.say('welcome');
+    });
 
   tick();
   const interval = window.setInterval(tick, 30_000);

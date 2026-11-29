@@ -248,6 +248,8 @@ export class SoundFx {
   muted = false;
   private ctx: AudioContext | null = null;
   private lastPlay = 0;
+  /** до какого момента идёт реплика в облачке: обычные писки её не перебивают */
+  private speakingUntil = 0;
   /** записи по имени звука; вариантов может быть несколько — играет случайный */
   private samples = new Map<string, AudioBuffer[]>();
 
@@ -339,6 +341,21 @@ export class SoundFx {
     this.playTones(emotion, tones ?? [], intensity);
   }
 
+  /** «произнести» реплику облачка: слогов столько, сколько успевает напечататься текст */
+  speakText(seconds: number, voiceName: string) {
+    const now = performance.now();
+    this.lastPlay = now;
+    this.speakingUntil = now + seconds * 1000;
+    const base = VOICES[voiceName] ?? VOICES.happy;
+    if (this.voice === 'classic') {
+      const tones = (SOUNDS as Record<string, Tone[]>)[voiceName] ?? SOUNDS.happy ?? [];
+      this.render(tones, [], this.reactionVolume);
+      return;
+    }
+    const n = Math.max(1, Math.min(10, Math.round(seconds * 6)));
+    this.speak({ ...base, syllables: [n, n], tempo: n / Math.max(0.3, seconds) }, 1, this.reactionVolume);
+  }
+
   /** реплика без смены эмоции (в играх: «ура!», «хи-хи, не угадал») */
   say(name: 'yay' | 'tease', intensity = 1) {
     this.playTones(name, [], intensity);
@@ -353,7 +370,7 @@ export class SoundFx {
 
   private playTones(name: string, tones: Tone[], intensity = 1) {
     const now = performance.now();
-    if (now - this.lastPlay < 250) return;
+    if (now - this.lastPlay < 250 || now < this.speakingUntil) return;
     this.lastPlay = now;
     // запись из папки звуков важнее всего, потом живой голос, потом прежний синтез
     if (this.playSample(name, this.reactionVolume)) return;

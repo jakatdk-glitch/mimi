@@ -151,7 +151,8 @@ export function setupEdge(ctx: RobotContext): EdgeControl {
       brain.adjustMood(-0.03);
       clearInterval(edgeTimer);
       // пока стоим у края, периодически «посматриваем вниз» и пугаемся снова
-      edgeTimer = window.setInterval(() => brain.trigger('scared', 1800), 12_000);
+      // осторожный пугается чаще, смелый — реже
+      edgeTimer = window.setInterval(() => brain.trigger('scared', 1800), 6000 + 18_000 * ctx.trait('courage'));
     }
     if (!now && atEdge) clearInterval(edgeTimer);
     atEdge = now;
@@ -331,6 +332,7 @@ export function setupEdge(ctx: RobotContext): EdgeControl {
       perch = r;
       if (speed > 3200) {
         brain.trigger('scared', 1200);
+        ctx.memory.note('fall');
         renderer.setBalance(0);
         void fall();
         return;
@@ -358,6 +360,7 @@ export function setupEdge(ctx: RobotContext): EdgeControl {
     listen('perch-lost', () => {
       if (!perch || dragging) return;
       perch = null;
+      ctx.memory.note('fall');
       brain.react('startled');
       void fall();
     }),

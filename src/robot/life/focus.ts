@@ -54,6 +54,7 @@ export function setupFocus(ctx: RobotContext): FocusControl {
 
   const startBreak = () => {
     phase = 'break';
+    ctx.memory.note('focus');
     endsAt = Date.now() + ctx.settings().breakMin * 60_000;
     ctx.setQuiet('focus', false);
     calls = 0;

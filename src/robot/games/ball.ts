@@ -30,6 +30,7 @@ export function playBall({ ctx, edge, walk, done }: GameEnv): GameHandle {
   let kicks = 0;
   let lastTouch = performance.now();
   let closed = false;
+  let totalKicks = 0;
 
   const unlisten = [
     listen<BallState>('ball-pos', ({ payload }) => {
@@ -112,6 +113,7 @@ export function playBall({ ctx, edge, walk, done }: GameEnv): GameHandle {
         const kick: BallKick = { vx: away * rand(650, 1150) * k, vy: -rand(700, 1150) * k };
         void emitTo('ball', 'ball-kick', kick);
         kicks++;
+        totalKicks++;
         cooldown = t + 0.7;
         sound.playScene('pop');
         brain.trigger('happy', 1200, { intensity: 0.9 });
@@ -150,6 +152,7 @@ export function playBall({ ctx, edge, walk, done }: GameEnv): GameHandle {
     brain.setCondition('game', null);
     for (const u of unlisten) void u.then((f) => f());
     if (!closed) void invoke('close_ball').catch(() => {});
+    if (totalKicks > 0) ctx.memory.game({ game: 'ball', winner: 'none', score: totalKicks });
   };
 
   void play()

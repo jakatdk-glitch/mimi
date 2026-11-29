@@ -270,8 +270,9 @@ export function setupWalk(ctx: RobotContext, edge: EdgeControl): WalkControl {
             [null, 0.2],
           ]
         : [
-            ['peek', 0.15 * h('peek')],
-            ['climb', 0.3 * h('climb')],
+            ['peek', 0.15 * h('peek') * (0.5 + ctx.trait('curiosity'))],
+            // смелый лезет на окна охотнее
+            ['climb', 0.3 * h('climb') * (0.5 + ctx.trait('courage'))],
             ['stroll', 0.4 * h('stroll')],
             [null, 0.15],
           ];
@@ -281,6 +282,7 @@ export function setupWalk(ctx: RobotContext, edge: EdgeControl): WalkControl {
       if (pick) {
         const ok = await run(pick);
         if (ok && pick !== 'hop') ctx.habits.note(pick);
+        if (ok && pick === 'climb') ctx.memory.note('climb');
         // забраться некуда — просто прогуляться
         if (pick === 'climb' && !ok && (await run('stroll'))) ctx.habits.note('stroll');
       }

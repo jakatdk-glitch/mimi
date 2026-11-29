@@ -1,4 +1,5 @@
 import { listen } from '@tauri-apps/api/event';
+import { isMimiBirthday } from '../mind/temperament';
 import type { RobotContext } from '../types';
 
 /** столько секунд без ввода — человек «ушёл» */
@@ -43,7 +44,9 @@ export function setupRoutine(ctx: RobotContext): () => void {
     const love = ctx.bond.level;
     const greet = () => {
       brain.react('greeting');
-      ctx.say(awayMs > H ? 'welcomeLong' : 'welcome');
+      ctx.say(isMimiBirthday(ctx.temperament) && firstToday ? 'mimiBirthday' : awayMs > H ? 'welcomeLong' : 'welcome');
+      // новый день — новая страничка дневника
+      if (ctx.memory.takeNewPage()) later(7000, () => ctx.say('diary'));
       if (awayMs > 4 * H) {
         brain.trigger('happy', 3000, { intensity: 1.5, then: love > 0.3 ? { emotion: 'love', ms: 1800 } : undefined });
         if (love > 0.3) brain.scene('confetti');
@@ -76,6 +79,8 @@ export function setupRoutine(ctx: RobotContext): () => void {
     }
 
     const active = idle < 60;
+    ctx.memory.tick(active && !document.hidden, brain.mood, awaySince ? (now - awaySince) / 60_000 : 0);
+    if (brain.emotion === 'dance') ctx.memory.note('dance', 0.5);
     // время вместе: человек за компьютером, робот на экране
     if (active && !document.hidden) {
       together += 30_000;
@@ -110,8 +115,9 @@ export function setupRoutine(ctx: RobotContext): () => void {
   if (lastSeen && Date.now() - lastSeen > H) later(2600, () => welcomeBack(Date.now() - lastSeen));
   else
     later(2600, () => {
-      ctx.bond.touchDay();
-      ctx.say('welcome');
+      const first = ctx.bond.touchDay();
+      ctx.say(isMimiBirthday(ctx.temperament) && first ? 'mimiBirthday' : 'welcome');
+      if (ctx.memory.takeNewPage()) later(7000, () => ctx.say('diary'));
     });
 
   tick();
@@ -125,6 +131,8 @@ export function setupRoutine(ctx: RobotContext): () => void {
     } else if (awaySince && idle < 10) {
       const away = now - awaySince;
       awaySince = 0;
+      ctx.memory.note('welcome');
+      ctx.memory.tick(true, brain.mood, away / 60_000);
       welcomeBack(away);
     }
   });

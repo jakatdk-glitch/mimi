@@ -98,6 +98,7 @@ export function playChase({ ctx, edge, done }: GameEnv): GameHandle {
     edge.land(edge.surface()?.perch ?? null, x);
     brain.scene('score', { text: String(caught) });
     ctx.say('chaseEnd', { count: caught });
+    ctx.memory.game({ game: 'chase', winner: 'none', score: caught });
     await clock.wait(2500);
     if (caught >= 3) {
       brain.trigger('proud', 2500);

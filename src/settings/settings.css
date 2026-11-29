@@ -259,3 +259,35 @@ select {
   border-color: #ffd23e;
   box-shadow: 0 0 6px rgba(255, 210, 62, 0.5);
 }
+
+.diary {
+  margin: 6px 0 8px;
+}
+
+.diary summary {
+  cursor: pointer;
+  padding: 6px 0;
+}
+
+.diary summary small {
+  color: #8a96a8;
+}
+
+.diary-entry {
+  margin: 6px 0 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #262c37;
+  border-left: 3px solid #3ef0ff;
+}
+
+.diary-date {
+  font-size: 12px;
+  color: #8a96a8;
+  margin-bottom: 4px;
+}
+
+.diary-entry p {
+  margin: 0;
+  line-height: 1.45;
+}

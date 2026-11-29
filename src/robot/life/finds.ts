@@ -18,6 +18,8 @@ export type Rarity = 'common' | 'uncommon' | 'rare' | 'legendary';
 
 export interface FindDef {
   ru: string;
+  /** винительный падеж: «нашёл шестерёнку» */
+  ruAcc: string;
   en: string;
   emoji: string;
   rarity: Rarity;
@@ -26,17 +28,17 @@ export interface FindDef {
 }
 
 export const FINDS: Record<FindId, FindDef> = {
-  pebble: { ru: 'Камешек', en: 'Pebble', emoji: '🪨', rarity: 'common', weight: 20 },
-  leaf: { ru: 'Листик', en: 'Leaf', emoji: '🍃', rarity: 'common', weight: 16 },
-  button: { ru: 'Пуговица', en: 'Button', emoji: '🔘', rarity: 'common', weight: 14 },
-  bolt: { ru: 'Болтик', en: 'Bolt', emoji: '🔩', rarity: 'uncommon', weight: 10 },
-  shell: { ru: 'Ракушка', en: 'Shell', emoji: '🐚', rarity: 'uncommon', weight: 8 },
-  feather: { ru: 'Пёрышко', en: 'Feather', emoji: '🪶', rarity: 'uncommon', weight: 8 },
-  gear: { ru: 'Шестерёнка', en: 'Gear', emoji: '⚙️', rarity: 'rare', weight: 5 },
-  star: { ru: 'Звёздочка', en: 'Star', emoji: '⭐', rarity: 'rare', weight: 3 },
-  crystal: { ru: 'Кристалл', en: 'Crystal', emoji: '💎', rarity: 'rare', weight: 2.5 },
-  planet: { ru: 'Крошечная планета', en: 'Tiny planet', emoji: '🪐', rarity: 'legendary', weight: 1 },
-  goldgear: { ru: 'Золотая шестерёнка', en: 'Golden gear', emoji: '🏅', rarity: 'legendary', weight: 0.5 },
+  pebble: { ru: 'Камешек', ruAcc: 'камешек', en: 'Pebble', emoji: '🪨', rarity: 'common', weight: 20 },
+  leaf: { ru: 'Листик', ruAcc: 'листик', en: 'Leaf', emoji: '🍃', rarity: 'common', weight: 16 },
+  button: { ru: 'Пуговица', ruAcc: 'пуговицу', en: 'Button', emoji: '🔘', rarity: 'common', weight: 14 },
+  bolt: { ru: 'Болтик', ruAcc: 'болтик', en: 'Bolt', emoji: '🔩', rarity: 'uncommon', weight: 10 },
+  shell: { ru: 'Ракушка', ruAcc: 'ракушку', en: 'Shell', emoji: '🐚', rarity: 'uncommon', weight: 8 },
+  feather: { ru: 'Пёрышко', ruAcc: 'пёрышко', en: 'Feather', emoji: '🪶', rarity: 'uncommon', weight: 8 },
+  gear: { ru: 'Шестерёнка', ruAcc: 'шестерёнку', en: 'Gear', emoji: '⚙️', rarity: 'rare', weight: 5 },
+  star: { ru: 'Звёздочка', ruAcc: 'звёздочку', en: 'Star', emoji: '⭐', rarity: 'rare', weight: 3 },
+  crystal: { ru: 'Кристалл', ruAcc: 'кристалл', en: 'Crystal', emoji: '💎', rarity: 'rare', weight: 2.5 },
+  planet: { ru: 'Крошечная планета', ruAcc: 'крошечную планету', en: 'Tiny planet', emoji: '🪐', rarity: 'legendary', weight: 1 },
+  goldgear: { ru: 'Золотая шестерёнка', ruAcc: 'золотую шестерёнку', en: 'Golden gear', emoji: '🏅', rarity: 'legendary', weight: 0.5 },
 };
 
 export const FIND_IDS = Object.keys(FINDS) as FindId[];

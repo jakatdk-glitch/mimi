@@ -11,6 +11,9 @@ import { AUDIO_EVENT, loudnessThreshold, type AudioFrame } from '../robot/input/
 import { readBond } from '../robot/life/bond';
 import { FINDS, FIND_IDS, loadCollection } from '../robot/life/finds';
 import { favorites, forgetHabits, type HabitAction } from '../robot/life/habits';
+import { composeEntry, formatDate } from '../robot/mind/diary';
+import { loadDiary, loadToday } from '../robot/mind/memory';
+import { ageDays, describe, readTemperament } from '../robot/mind/temperament';
 import type { FocusState } from '../robot/life/focus';
 import { ACCESSORIES, SHELLS, SHELL_NAMES, type Accessory, type AccessoryChoice, type ShellName } from '../robot/skins';
 import { soundNames } from '../robot/sound';
@@ -268,6 +271,70 @@ function Finds() {
   );
 }
 
+function Character() {
+  const [t] = useState(readTemperament);
+  if (!t) return null;
+  const words = describe(t);
+  const age = ageDays(t);
+  return (
+    <div className="row">
+      <span className="row-label">
+        {tr('Характер', 'Personality')}
+        <small>
+          {words.length ? words.join(', ') : tr('уравновешенный', 'even-tempered')} ·{' '}
+          {tr('родился', 'born')} {formatDate(t.born)}
+          {age > 0 && ` · ${age} ${plural(age, ['день', 'дня', 'дней'], ['day', 'days'])}`}
+        </small>
+      </span>
+    </div>
+  );
+}
+
+function Diary() {
+  const [open, setOpen] = useState(false);
+  const [now, setNow] = useState(0);
+  useEffect(() => {
+    if (!open) return;
+    const t = window.setInterval(() => setNow((n) => n + 1), 10_000);
+    return () => clearInterval(t);
+  }, [open]);
+  void now;
+  const temperament = readTemperament();
+  const born = temperament ? new Date(`${temperament.born}T00:00:00`) : null;
+  const ageOn = (date: string) => (born ? Math.max(0, Math.round((new Date(`${date}T00:00:00`).getTime() - born.getTime()) / 86_400_000)) : 1);
+  const past = loadDiary();
+  const today = loadToday();
+  const days = [...past, today].filter((d, i, a) => a.findIndex((x) => x.date === d.date) === i);
+  const entries = days
+    .map((log, i) => ({
+      log,
+      text: composeEntry(log, {
+        temperament,
+        age: ageOn(log.date),
+        today: log.date === today.date,
+        hadLegendaryBefore: days.slice(0, i).some((d) => d.finds.some((f) => f.legendary)),
+      }),
+    }))
+    .reverse();
+  return (
+    <details className="diary" open={open} onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
+      <summary>
+        {tr('Дневник Mimi', 'Mimi’s diary')}
+        <small> · {entries.length} {plural(entries.length, ['запись', 'записи', 'записей'], ['entry', 'entries'])}</small>
+      </summary>
+      {entries.map(({ log, text }) => (
+        <div key={log.date} className="diary-entry">
+          <div className="diary-date">
+            {formatDate(log.date)}
+            {log.date === today.date && <small> — {tr('сегодня, ещё пишется', 'today, still writing')}</small>}
+          </div>
+          <p>{text}</p>
+        </div>
+      ))}
+    </details>
+  );
+}
+
 const HABIT_LABELS: Record<HabitAction, [string, string]> = {
   tinker: ['мастерская', 'tinkering'],
   mug: ['кружка', 'the mug'],
@@ -468,9 +535,11 @@ export default function SettingsApp() {
 
       <section>
         <h2>{tr('Mimi и вы', 'Mimi and you')}</h2>
+        <Character />
         <Friendship />
         <Finds />
         <Learned />
+        <Diary />
         <Pomodoro s={s} set={set} />
       </section>
 

@@ -1,8 +1,10 @@
 // Реплики Mimi без ИИ: шаблоны с подстановками, как в Tracery.
 // #правило# — случайный вариант из другого правила, {item}/{Item}/{count} — данные.
-// По-русски без родовых окончаний ни у Mimi, ни у человека («устал», «готов» и т.п. нельзя).
+// Mimi о себе — «он» (см. docs/CHARACTER.md); к человеку на «ты» и без рода.
+// Темперамент окрашивает речь: у озорного свои шутки, у ласкового — нежности.
 
 import { getLang } from '../../i18n';
+import type { Temperament, Trait } from '../mind/temperament';
 
 type Lines = { ru: string[]; en: string[] };
 
@@ -31,7 +33,9 @@ export type Topic =
   | 'edge'
   | 'click'
   | 'angry'
-  | 'idle';
+  | 'idle'
+  | 'mimiBirthday'
+  | 'diary';
 
 const G: Record<string, Lines> = {
   // общие кусочки
@@ -44,8 +48,8 @@ const G: Record<string, Lines> = {
     en: ['#hi#!', 'Welcome back!', "#hi#, I'm here!", "#yay#, you're back!", "#hi#! What's new?"],
   },
   welcomeLong: {
-    ru: ['Наконец-то! Без тебя было скучно', '#yay#! Ты здесь!', '#hi#! Долго же тебя не было', 'О! А я тут всё сторожу'],
-    en: ['Finally! It was boring without you', "#yay#! You're here!", '#hi#! You were gone a while', 'Oh! I kept watch the whole time'],
+    ru: ['Наконец-то! Без тебя было скучно', '#yay#! Ты здесь!', '#hi#! Долго же тебя не было', 'О! А я тут всё сторожу', 'Я так скучал!'],
+    en: ['Finally! It was boring without you', "#yay#! You're here!", '#hi#! You were gone a while', 'Oh! I kept watch the whole time', 'I missed you so much!'],
   },
   morning: {
     ru: ['Доброе утро!', 'Утро! Потягушки', 'Новый день!', 'С добрым утром!'],
@@ -72,7 +76,7 @@ const G: Record<string, Lines> = {
     en: ['Oops...', 'Oops. All part of the plan', 'A spare part is fine', 'Hm, was that spring extra?', 'Will fix it later'],
   },
   bedtime: {
-    ru: ['Может, спать?', 'Уже поздно...', 'Глаза слипаются... а у тебя?', 'Ночь на дворе', 'Завтра доделаем?'],
+    ru: ['Может, спать?', 'Уже поздно...', 'Глаза слипаются... а у тебя?', 'Ночь на дворе', 'Завтра доделаем?', 'Я уже засыпаю... и тебе пора'],
     en: ['Maybe sleep?', "It's late...", 'My eyes are closing... yours?', "It's night outside", 'Finish tomorrow?'],
   },
   focus: {
@@ -88,7 +92,7 @@ const G: Record<string, Lines> = {
     en: ["But it's a break!", 'Just one minute of rest?', 'Work can wait'],
   },
   gameStart: {
-    ru: ['Давай играть!', 'Играем!', 'Поехали!', '#yay#, игра!'],
+    ru: ['Давай играть!', 'Играем!', 'Поехали!', '#yay#, игра!', 'Я готов!'],
     en: ["Let's play!", 'Game on!', 'Here we go!', '#yay#, a game!'],
   },
   handRight: {
@@ -112,7 +116,7 @@ const G: Record<string, Lines> = {
     en: ['Caught: {count}!', '{count}, not bad!', '{count} total. Again?'],
   },
   ballTired: {
-    ru: ['Фух... теперь ты бросай', 'Передышка! Бросай ты', 'Уф, бегать — это работа'],
+    ru: ['Фух... теперь ты бросай', 'Передышка! Бросай ты', 'Уф, бегать — это работа', 'Устал... Твоя очередь'],
     en: ['Phew... your turn to throw', 'Breather! You throw', 'Running is hard work'],
   },
   purr: {
@@ -141,6 +145,63 @@ const G: Record<string, Lines> = {
   },
 };
 
+// новые темы
+G.mimiBirthday = {
+  ru: ['У меня сегодня день рождения!', 'Сегодня мой день рождения! Колпак не просто так', 'С днём рождения меня!'],
+  en: ['It’s my birthday today!', 'Today’s my birthday! Hence the party hat', 'Happy birthday to me!'],
+};
+G.diary = {
+  ru: ['Записал вчерашний день в дневник', 'В дневнике новая страничка', 'Я веду дневник. Загляни в настройки'],
+  en: ['I wrote yesterday down in my diary', 'A new page in my diary', 'I keep a diary. Peek in the settings'],
+};
+
+/** реплики с характером: используются, если черта выражена ярко */
+const FLAVOR: Partial<Record<Topic, { trait: Trait; high: boolean; ru: string[]; en: string[] }[]>> = {
+  click: [
+    { trait: 'mischief', high: true, ru: ['Бип-бип! Попался!', 'Хи-хи, а я первый!', 'Ага, щекотка!'], en: ['Beep-beep! Gotcha!', 'Hee-hee, I was first!', 'Aha, tickles!'] },
+    { trait: 'warmth', high: true, ru: ['Как хорошо, что ты тут!', 'Ты мне нравишься', 'Привет-привет-привет!'], en: ['So glad you’re here!', 'I like you', 'Hi-hi-hi!'] },
+    { trait: 'warmth', high: false, ru: ['М?', 'Чего?', 'Я занят... ладно, слушаю'], en: ['Hm?', 'What?', 'I’m busy... okay, listening'] },
+  ],
+  welcome: [
+    { trait: 'warmth', high: true, ru: ['Ура! Я скучал!', 'Ты здесь! Ура!', 'Наконец-то ты здесь!'], en: ['Yay! I missed you!', 'You’re here! Yay!', 'Finally, you’re here!'] },
+    { trait: 'warmth', high: false, ru: ['А, это ты. Привет', 'О. Привет', 'Привет. Я тут кое-что мастерил'], en: ['Oh, it’s you. Hi', 'Oh. Hi', 'Hi. I was building something'] },
+  ],
+  edge: [
+    { trait: 'courage', high: true, ru: ['Ха, высота мне нипочём!', 'Отсюда отличный вид'], en: ['Ha, heights don’t scare me!', 'Great view from here'] },
+    { trait: 'courage', high: false, ru: ['Ой-ой, только не вниз...', 'Я боюсь высоты!', 'Можно я отойду?'], en: ['Oh no, not down there...', 'I’m scared of heights!', 'Can I step back?'] },
+  ],
+  tinkerOops: [
+    { trait: 'tidiness', high: false, ru: ['Опять пружинка... Она меня не любит', 'Ой. Ну, почти получилось', 'Кажется, я опять что-то уронил'], en: ['The spring again... It doesn’t like me', 'Oops. Almost worked', 'I think I dropped something again'] },
+  ],
+  tinkerOk: [
+    { trait: 'tidiness', high: true, ru: ['Всё по чертежу!', 'Точность — вежливость инженера', 'Идеально подогнано'], en: ['Exactly to the blueprint!', 'Precision is an engineer’s courtesy', 'A perfect fit'] },
+  ],
+  idle: [
+    { trait: 'curiosity', high: true, ru: ['А что, если за экраном ещё один экран?', 'Хочу заглянуть в каждое окно', 'Откуда берётся музыка?'], en: ['What if there’s another screen behind the screen?', 'I want to peek into every window', 'Where does music come from?'] },
+    { trait: 'mischief', high: true, ru: ['Придумал шутку... нет, потом', 'Хе-хе, а если спрятать курсор?'], en: ['Thought of a prank... later', 'Heh, what if I hid the cursor?'] },
+  ],
+  gameStart: [
+    { trait: 'mischief', high: true, ru: ['Ну держись!', 'Сейчас я тебя обыграю!', 'Готовься проиграть, хе-хе'], en: ['Brace yourself!', 'I’m going to beat you!', 'Get ready to lose, heh-heh'] },
+  ],
+  purr: [
+    { trait: 'warmth', high: true, ru: ['Мррр... ещё-ещё', 'Самое лучшее на свете', 'Не останавливайся...'], en: ['Purrr... more-more', 'The best thing in the world', 'Don’t stop...'] },
+  ],
+};
+
+let temperament: Temperament | null = null;
+
+/** чтобы реплики знали характер этого Mimi */
+export function setPhraseTemperament(t: Temperament) {
+  temperament = t;
+}
+
+/** ярко выраженная черта: high — много, иначе мало */
+const strong = (trait: Trait, high: boolean) => {
+  const v = temperament?.traits[trait];
+  if (v === undefined) return false;
+  return high ? v > 0.68 : v < 0.32;
+};
+
 const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -162,7 +223,10 @@ function expand(text: string, depth = 0): string {
 
 /** фраза на текущем языке; одна и та же подряд не выпадает */
 export function phrase(topic: Topic, data: PhraseData = {}): string {
-  const lines = G[topic][getLang()];
+  let lines = G[topic][getLang()];
+  // половина реплик — с характером, если он ярко выражен
+  const flavored = (FLAVOR[topic] ?? []).filter((f) => strong(f.trait, f.high));
+  if (flavored.length && Math.random() < 0.5) lines = pick(flavored)[getLang()];
   let text = '';
   for (let i = 0; i < 6; i++) {
     text = expand(pick(lines));

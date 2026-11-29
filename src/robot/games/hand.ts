@@ -110,6 +110,7 @@ export function playHand({ ctx, done }: GameEnv): GameHandle {
     renderer.setHands(null);
     brain.setCondition('game', null);
     brain.scene('score', { text: `${you} : ${me}` });
+    ctx.memory.game({ game: 'hand', winner: you > me ? 'you' : me > you ? 'mimi' : 'none', score: you });
     await clock.wait(2500);
     ctx.say(you > me ? 'youWon' : 'mimiWon');
     if (you > me) {

@@ -4,6 +4,8 @@ import type { Brain } from './brain';
 import type { Bond } from './life/bond';
 import type { Feedback, Habits } from './life/habits';
 import type { PhraseData, Topic } from './speech/phrases';
+import type { DayMemory } from './mind/memory';
+import type { Temperament, Trait } from './mind/temperament';
 import type { RobotRenderer } from './renderer';
 import type { SoundFx } from './sound';
 
@@ -33,6 +35,12 @@ export interface RobotContext {
   setQuiet(reason: string, on: boolean): void;
   /** привычки: чему Mimi научился по вашим реакциям */
   habits: Habits;
+  /** врождённый темперамент (свой у каждого Mimi) */
+  temperament: Temperament;
+  /** черта темперамента 0..1 */
+  trait(t: Trait): number;
+  /** память дня — из неё пишется дневник */
+  memory: DayMemory;
   /** что вы сделали: для характера и для обучения привычкам */
   nudge(kind: Feedback | 'played'): void;
   /** сказать реплику в облачке (если позволяют настройки и пауза) */

@@ -42,12 +42,14 @@ export function setupPersonality(ctx: RobotContext): Personality {
     lastActivity = performance.now();
     ctx.habits.note(a);
     if (a === 'tinker') {
-      const oops = Math.random() < 0.3;
+      // растяпа роняет пружинки чаще, аккуратный — реже
+      const oops = Math.random() < 0.12 + 0.4 * (1 - ctx.trait('tidiness'));
       brain.scene('tinker', { variant: oops ? 1 : 0 });
       later(4300, () => {
         if (oops) brain.trigger('surprised', 700, { then: { emotion: 'confused', ms: 1600 } });
         else brain.trigger('proud', 2000);
         ctx.say(oops ? 'tinkerOops' : 'tinkerOk');
+        ctx.memory.note(oops ? 'tinkerOops' : 'tinkerOk');
       });
       curiosity -= 0.3;
       energy -= 0.05;
@@ -61,6 +63,7 @@ export function setupPersonality(ctx: RobotContext): Personality {
       later(2300, () => {
         const first = addFind(item);
         const rarity = FINDS[item].rarity;
+        ctx.memory.find({ id: item, first, legendary: rarity === 'legendary' });
         // новая вещь в коллекции — радуется сильнее, легендарная — конфетти
         brain.trigger('happy', 1800, { intensity: first ? 1.3 : 0.8 });
         if (first && rarity === 'legendary') later(1900, () => brain.scene('confetti'));
@@ -88,8 +91,8 @@ export function setupPersonality(ctx: RobotContext): Personality {
     const h = (a: Activity) => ctx.habits.factor(a);
     const options: [Activity | null, number][] = [
       ['tinker', curiosity * energy * code * h('tinker')],
-      ['find', curiosity * 0.7 * h('find')],
-      ['yoyo', playfulness * energy * h('yoyo')],
+      ['find', curiosity * 0.7 * h('find') * (0.5 + ctx.trait('curiosity'))],
+      ['yoyo', playfulness * energy * h('yoyo') * (0.5 + ctx.trait('mischief'))],
       ['mug', (1 - energy) * 0.7 * h('mug')],
       // как раньше: мысли, муха, пинг-понг
       [null, 0.9],
@@ -111,8 +114,9 @@ export function setupPersonality(ctx: RobotContext): Personality {
   // игривость — к своему обычному уровню (выше с дружбой и хорошим настроением)
   const drift = window.setInterval(() => {
     energy += (ENERGY_BY_PART[dayPart()] - energy) * 0.08;
-    curiosity = clamp01(curiosity + 0.03);
-    const base = 0.3 + 0.4 * ctx.bond.level + 0.2 * (brain.mood - 0.5);
+    // любознательный скучает быстрее; озорной от природы игривее
+    curiosity = clamp01(curiosity + 0.03 * (0.5 + ctx.trait('curiosity')));
+    const base = 0.3 + 0.4 * ctx.bond.level + 0.2 * (brain.mood - 0.5) + 0.3 * (ctx.trait('mischief') - 0.5);
     playfulness += (base - playfulness) * 0.05;
   }, 30_000);
 

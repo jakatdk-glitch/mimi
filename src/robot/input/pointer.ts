@@ -114,6 +114,7 @@ export function setupPointer(ctx: RobotContext): () => void {
     petting = true;
     ctx.bond.add(0.5);
     ctx.nudge('petted');
+    ctx.memory.note('petted');
     petStart = performance.now();
     brain.trigger('love', 3000);
     brain.adjustMood(0.08);
@@ -199,6 +200,7 @@ export function setupPointer(ctx: RobotContext): () => void {
     if (clicks.length >= 8 + patience || (clicks.length >= 3 + patience && brain.emotion === 'annoyed')) {
       clicks = [];
       ctx.nudge('annoyed');
+      ctx.memory.note('angry');
       ctx.say('angry');
       brain.trigger('angry', 2600, { then: { emotion: 'annoyed', ms: 1800 } });
       brain.adjustMood(-0.08);
@@ -213,6 +215,7 @@ export function setupPointer(ctx: RobotContext): () => void {
     } else {
       brain.trigger('happy', 1100, { intensity: 0.6 });
       ctx.nudge('clicked');
+      ctx.memory.note('clicked');
       ctx.say('click');
     }
   };

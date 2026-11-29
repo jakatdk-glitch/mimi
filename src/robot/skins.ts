@@ -38,7 +38,8 @@ export const ACCESSORIES: Accessory[] = ['none', 'santa', 'pumpkin', 'bow', 'par
  * тыква на Хэллоуин, бантик на День святого Валентина, цветочек в начале весны.
  * birthday — «ММ-ДД» или пусто.
  */
-export function seasonalAccessory(d: Date, birthday: string): Accessory {
+export function seasonalAccessory(d: Date, birthday: string, mimiBirthday = false): Accessory {
+  if (mimiBirthday) return 'party';
   const m = d.getMonth() + 1;
   const day = d.getDate();
   const md = `${String(m).padStart(2, '0')}-${String(day).padStart(2, '0')}`;

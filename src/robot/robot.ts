@@ -17,6 +17,9 @@ import { setupLife, type LifeControl } from './life';
 import { Bond } from './life/bond';
 import { Habits } from './life/habits';
 import { setupSpeech } from './speech/speech';
+import { DayMemory } from './mind/memory';
+import { isMimiBirthday, loadTemperament } from './mind/temperament';
+import { setPhraseTemperament } from './speech/phrases';
 import { seasonalAccessory } from './skins';
 import { resolveLang, setLang } from '../i18n';
 import { BASE, type RobotRenderer } from './renderer';
@@ -57,10 +60,13 @@ export function createRobot(
   const sound = new SoundFx();
   const bond = new Bond();
   const habits = new Habits();
+  const temperament = loadTemperament();
+  setPhraseTemperament(temperament);
+  const memory = new DayMemory();
   const quietReasons = new Set<string>();
   let settings = loadSettings();
   let disposed = false;
-  const cleanups: (() => void)[] = [() => brain.dispose()];
+  const cleanups: (() => void)[] = [() => brain.dispose(), () => memory.dispose()];
 
   brain.onChange((next, prev, intensity) => {
     renderer.setEmotion(next, intensity);
@@ -123,7 +129,7 @@ export function createRobot(
     if (IS_TAURI && (!prev || prev.lang !== s.lang)) void invoke('set_language', { lang }).catch(() => {});
     renderer.setEyeColor(s.eyeColor);
     renderer.setShell(s.shell);
-    renderer.setAccessory(s.accessory === 'auto' ? seasonalAccessory(new Date(), s.birthday) : s.accessory);
+    renderer.setAccessory(s.accessory === 'auto' ? seasonalAccessory(new Date(), s.birthday, isMimiBirthday(temperament)) : s.accessory);
     renderer.setFollowEnabled(s.followCursor);
     renderer.setCalm(s.noFlashes);
     sound.volume = s.volume;
@@ -190,6 +196,9 @@ export function createRobot(
     },
     clickHook: null,
     habits,
+    temperament,
+    trait: (t) => temperament.traits[t] ?? 0.5,
+    memory,
     say: () => {},
     nudge: (kind) => {
       if (kind !== 'played') habits.feedback(kind);
@@ -243,6 +252,7 @@ export function createRobot(
           watchingVideo = true;
           ctx.setQuiet('video', true);
           renderer.playScene('popcorn');
+          memory.note('popcorn');
         } else if (!popcorn && watchingVideo) {
           watchingVideo = false;
           renderer.stopScene('popcorn');
@@ -372,7 +382,7 @@ export function createRobot(
       brain.scene('birthday');
     }
     // «по сезону»: аксессуар меняется сам, когда наступает праздник
-    if (settings.accessory === 'auto') renderer.setAccessory(seasonalAccessory(d, settings.birthday));
+    if (settings.accessory === 'auto') renderer.setAccessory(seasonalAccessory(d, settings.birthday, isMimiBirthday(temperament, d)));
     // зима: иногда идёт снег
     const winter = (m === 12 && day >= 10) || (m === 1 && day <= 10);
     if (winter && brain.emotion === 'idle' && Math.random() < 1 / 30) brain.scene('snow');

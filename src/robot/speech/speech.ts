@@ -41,6 +41,8 @@ const KIND: Record<Topic, Kind> = {
   click: 'minor',
   angry: 'minor',
   idle: 'ambient',
+  mimiBirthday: 'major',
+  diary: 'minor',
 };
 
 /** голос под текст: характер писков по теме */
@@ -62,6 +64,7 @@ const VOICE: Partial<Record<Topic, string>> = {
   idle: 'thinking',
   welcomeLong: 'greeting',
   welcome: 'greeting',
+  mimiBirthday: 'yay',
 };
 
 /** что можно сказать в тихом режиме (фокус, кино) */
@@ -141,7 +144,8 @@ export function setupSpeech(ctx: RobotContext): Speech {
     const kind = KIND[topic];
     const now = performance.now();
     if (now - lastAt < pace[kind === 'ambient' ? 'minor' : kind]) return;
-    if (kind === 'minor' && Math.random() > pace.minorChance) return;
+    // болтливый говорит охотнее, молчаливый — реже
+    if (kind === 'minor' && Math.random() > pace.minorChance * (0.5 + ctx.trait('chattiness'))) return;
     // чуть позже реакции: сначала эмоция на лице, потом слова
     window.setTimeout(() => void speak(phrase(topic, data), VOICE[topic] ?? 'happy'), 350);
   };
@@ -151,7 +155,7 @@ export function setupSpeech(ctx: RobotContext): Speech {
     const s = ctx.settings();
     if (s.chatter === 'never' || speaking) return;
     const now = performance.now();
-    if (now - lastAmbient < PACE[s.chatter].ambient) return;
+    if (now - lastAmbient < PACE[s.chatter].ambient / (0.5 + ctx.trait('chattiness'))) return;
     if (brain.asleep && allowed('sleep') && Math.random() < 0.5) {
       lastAmbient = now;
       void speak(sleepTalk(), 'sleepy');

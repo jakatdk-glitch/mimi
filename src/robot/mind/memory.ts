@@ -48,7 +48,9 @@ export type MemoryKind =
   /** зима: слепил часть снеговика, снеговик растаял, встретили Новый год */
   | 'snowman'
   | 'melt'
-  | 'newYear';
+  | 'newYear'
+  /** вспомнил хороший случай из прошлых дней */
+  | 'recall';
 
 export interface FindNote {
   id: string;

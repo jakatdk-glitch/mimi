@@ -25,6 +25,7 @@ import { DayMemory } from './mind/memory';
 import { Skills } from './mind/skills';
 import { setupMind } from './mind/mind';
 import { setupDreams, type Dreams } from './mind/dreams';
+import { setupRecall } from './mind/recall';
 import { isMimiBirthday, loadTemperament } from './mind/temperament';
 import { setPhraseTemperament } from './speech/phrases';
 import { seasonalAccessory } from './skins';
@@ -319,7 +320,7 @@ export function createRobot(
     life = setupLife(ctx);
     const mind = setupMind(ctx, walk);
     dreams = setupDreams(ctx);
-    cleanups.push(() => dreams?.dispose());
+    cleanups.push(() => dreams?.dispose(), setupRecall(ctx));
     cleanups.push(() => mind.dispose(), setupPranks(ctx, walk), setupTwin(ctx, walk, edge), setupWinter(ctx, walk, edge));
     cleanups.push(() => walk.dispose(), setupGames(ctx, edge, walk), () => life?.dispose());
     // для отладки через инструменты разработчика: window.mimi.brain.emotion и т.п.

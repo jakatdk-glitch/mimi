@@ -97,6 +97,7 @@ const KIND: Record<Topic, Kind> = {
   snowmanMelt: 'major',
   newYear: 'script',
   dreamTell: 'minor',
+  recall: 'major',
 };
 
 /** голос под текст: характер писков по теме */
@@ -170,6 +171,7 @@ const VOICE: Partial<Record<Topic, string>> = {
   snowmanMelt: 'sad',
   newYear: 'yay',
   dreamTell: 'sleepy',
+  recall: 'love',
 };
 
 /** что можно сказать в тихом режиме (фокус, кино) */

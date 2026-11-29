@@ -286,6 +286,8 @@ export function composeEntry(log: DayLog, o: EntryOptions): string {
     autumn: ['Сегодня день был равен ночи. Наступает осень.', 'Today day and night were equal. Autumn is coming.'],
   };
   if (sky.season) ev.push({ weight: 4, text: pick([SEASON_LINES[sky.season]]) });
+  if ((c.recall ?? 0) > 0)
+    ev.push({ weight: 2, text: pick([['Сегодня вспоминал хорошее. Тёплые воспоминания греют лучше кружки.', 'Today I remembered good times. Warm memories are better than a warm mug.']]) });
   // сны: самый яркий (кошмар про падение — тоже событие)
   const dreamt = (log.dreams ?? []).filter((k): k is DreamKind => k in DREAM_DIARY);
   if (dreamt.length) ev.push({ weight: 4, text: pick([DREAM_DIARY[dreamt[Math.floor(r() * dreamt.length)]]]) });

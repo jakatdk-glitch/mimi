@@ -19,6 +19,7 @@ import { DISCOVERIES, DISCOVERY_ORDER, loadDiscoveries } from '../robot/mind/dis
 import { loadProjects, missingParts, PROJECTS, PROJECT_ORDER } from '../robot/mind/projects';
 import { skillLevel, type Skill } from '../robot/mind/skills';
 import { loadHandshake } from '../robot/life/handshake';
+import { loadGuestBook, makeCard, parseCard } from '../guest/card';
 import { favoriteTaste, loadTastes, TASTE_ICON, TASTE_NAMES, type Taste } from '../robot/life/taste';
 import { loadDrawings, renderDrawing, STAGE_TITLES, type Drawing } from '../robot/mind/drawing';
 import { daysToFull, moonLight, moonName, moonPhase, MOON_NAMES, nextShower, showerTonight, type MoonName } from '../robot/mind/sky';
@@ -451,6 +452,73 @@ function World() {
   );
 }
 
+/** гости: открытка своего Mimi, приглашение по чужой открытке, книга гостей */
+function Guests({ s }: { s: Settings }) {
+  const [sign, setSign] = useState('');
+  const [saved, setSaved] = useState('');
+  const [invited, setInvited] = useState('');
+  const [book, setBook] = useState(loadGuestBook);
+  useEffect(() => {
+    const t = window.setInterval(() => setBook(loadGuestBook()), 5000);
+    return () => clearInterval(t);
+  }, []);
+  const save = async () => {
+    const card = makeCard(s, sign);
+    try {
+      const path = await invoke<string>('save_card', { name: `mimi-card-${card.made}`, text: JSON.stringify(card) });
+      setSaved(`${tr('Сохранено', 'Saved')}: ${path}`);
+    } catch (e) {
+      setSaved(`${tr('Не удалось сохранить', 'Could not save')}: ${e}`);
+    }
+  };
+  const pick = (file: File | undefined) => {
+    if (!file) return;
+    if (file.size > 64 * 1024) return setInvited(tr('Это не открытка Mimi', 'That’s not a Mimi postcard'));
+    void file.text().then((text) => {
+      const card = parseCard(text);
+      if (!card) return setInvited(tr('Это не открытка Mimi', 'That’s not a Mimi postcard'));
+      void emit('guest-invite', text);
+      setInvited(card.from ? tr(`Mimi от ${card.from} идёт в гости!`, `Mimi from ${card.from} is coming over!`) : tr('Гость идёт!', 'A guest is coming!'));
+    });
+  };
+  const visits = [...book].reverse().slice(0, 8);
+  return (
+    <section>
+      <h2>{tr('Гости', 'Guests')}</h2>
+      <div className="row">
+        <span className="row-label">
+          {tr('Открытка твоего Mimi', 'Your Mimi’s postcard')}
+          <small>{tr('файл .mimi: отправь другу — пусть перетащит его на своего Mimi, и твой придёт в гости', 'a .mimi file: send it to a friend, they drop it on their Mimi and yours comes to visit')}</small>
+        </span>
+      </div>
+      <div className="guest-actions">
+        <input type="text" maxLength={24} placeholder={tr('подпись (необязательно)', 'signature (optional)')} value={sign} onChange={(e) => setSign(e.target.value)} />
+        <button className="btn" disabled={!IS_TAURI} onClick={() => void save()}>
+          {tr('Сохранить открытку', 'Save postcard')}
+        </button>
+      </div>
+      {saved && <small className="guest-note">{saved}</small>}
+      <Row label={tr('Пригласить гостя', 'Invite a guest')} hint={tr('выбери открытку другого Mimi (или перетащи её на робота)', 'pick another Mimi’s postcard (or drop it on the robot)')}>
+        <input type="file" accept=".mimi" onChange={(e) => (pick(e.target.files?.[0]), (e.target.value = ''))} />
+      </Row>
+      {invited && <small className="guest-note">{invited}</small>}
+      <div className="row">
+        <span className="row-label">
+          {tr('Книга гостей', 'Guest book')}
+          <small>
+            {visits.length
+              ? visits.map((v) => `${v.from || 'Mimi'} (${formatDate(v.date)})`).join(' · ')
+              : tr('пока никто не приходил', 'no visitors yet')}
+          </small>
+        </span>
+        <span className="row-control">
+          <output>{book.length}</output>
+        </span>
+      </div>
+    </section>
+  );
+}
+
 /** что Mimi любит есть и что уже ел (только вкусы, никаких имён файлов) */
 function Food() {
   const [eaten] = useState(loadTastes);
@@ -871,6 +939,8 @@ export default function SettingsApp() {
         <Diary />
         <Pomodoro s={s} set={set} />
       </section>
+
+      <Guests s={s} />
 
       <section>
         <h2>{tr('Игры', 'Games')}</h2>

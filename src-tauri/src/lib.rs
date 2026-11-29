@@ -176,6 +176,39 @@ async fn open_twin(app: AppHandle, x: i32, y: i32, size: u32) -> Result<(), Stri
     w.show().map_err(|e| e.to_string())
 }
 
+/// Гость — другой Mimi по открытке: прозрачное окно рядом с роботом, сквозь которое проходят клики.
+#[tauri::command]
+async fn open_guest(app: AppHandle, x: i32, y: i32, size: u32) -> Result<(), String> {
+    let w = match app.get_webview_window("guest") {
+        Some(w) => w,
+        None => dev_webview_args(WebviewWindowBuilder::new(&app, "guest", WebviewUrl::App("guest.html".into())))
+            .title("Mimi")
+            .inner_size(300.0, 300.0)
+            .transparent(true)
+            .decorations(false)
+            .always_on_top(true)
+            .skip_taskbar(true)
+            .resizable(false)
+            .shadow(false)
+            .focused(false)
+            .visible(false)
+            .build()
+            .map_err(|e| e.to_string())?,
+    };
+    w.set_size(tauri::PhysicalSize::new(size, size)).map_err(|e| e.to_string())?;
+    w.set_position(tauri::PhysicalPosition::new(x, y)).map_err(|e| e.to_string())?;
+    w.set_ignore_cursor_events(true).map_err(|e| e.to_string())?;
+    w.show().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn close_guest(app: AppHandle) -> Result<(), String> {
+    if let Some(w) = app.get_webview_window("guest") {
+        w.destroy().map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
 #[tauri::command]
 async fn close_twin(app: AppHandle) -> Result<(), String> {
     if let Some(w) = app.get_webview_window("twin") {
@@ -283,6 +316,8 @@ pub fn run() {
             open_bubble,
             open_twin,
             close_twin,
+            open_guest,
+            close_guest,
             open_decor,
             show_decor,
             close_decor,
@@ -300,6 +335,8 @@ pub fn run() {
             sounds::open_sounds_folder,
             outside::call_state,
             pictures::save_picture,
+            pictures::save_card,
+            pictures::read_card,
             pictures::file_info
         ])
         .setup(|app| {

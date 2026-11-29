@@ -19,6 +19,7 @@ import { setupPranks } from './life/pranks';
 import { setupTwin } from './life/twin';
 import { setupWinter } from './life/winter';
 import { setupHandshake } from './life/handshake';
+import { setupGuests } from './life/guest';
 import { winterSeason } from '../decor/state';
 import { Bond } from './life/bond';
 import { Habits } from './life/habits';
@@ -325,6 +326,8 @@ export function createRobot(
     dreams = setupDreams(ctx);
     cleanups.push(() => dreams?.dispose(), setupRecall(ctx), setupArtist(ctx), setupHandshake(ctx));
     cleanups.push(() => mind.dispose(), setupPranks(ctx, walk), setupTwin(ctx, walk, edge), setupWinter(ctx, walk, edge));
+    const guests = setupGuests(ctx, walk, edge);
+    cleanups.push(() => guests.dispose());
     cleanups.push(() => walk.dispose(), setupGames(ctx, edge, walk), () => life?.dispose());
     // для отладки через инструменты разработчика: window.mimi.brain.emotion и т.п.
     if (import.meta.env.DEV) Object.assign(window, { mimi: { brain, renderer, edge, tracker, ctx, walk } });

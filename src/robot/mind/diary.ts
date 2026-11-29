@@ -300,6 +300,16 @@ export function composeEntry(log: DayLog, o: EntryOptions): string {
     ev.push({ weight: 6, text: pick([['Нарисовал тебя! Не уверен, что похоже, — я ведь тебя никогда не видел. Но старался.', 'I drew you! Not sure it looks right, I’ve never actually seen you. But I tried.']]) });
   if ((c.recall ?? 0) > 0)
     ev.push({ weight: 2, text: pick([['Сегодня вспоминал хорошее. Тёплые воспоминания греют лучше кружки.', 'Today I remembered good times. Warm memories are better than a warm mug.']]) });
+  // гости — другие Mimi
+  if (log.guests?.length) {
+    const from = log.guests.find((g) => g) ?? '';
+    ev.push({
+      weight: 11,
+      text: ru()
+        ? `Ко мне в гости приходил другой Mimi${from ? ` — от ${from}` : ''}! Мы танцевали и чихали друг на друга. Оказывается, я не один такой.`
+        : `Another Mimi came to visit me${from ? `, from ${from}` : ''}! We danced and sneezed at each other. Turns out I’m not the only one.`,
+    });
+  }
   // сны: самый яркий (кошмар про падение — тоже событие)
   const dreamt = (log.dreams ?? []).filter((k): k is DreamKind => k in DREAM_DIARY);
   if (dreamt.length) ev.push({ weight: 4, text: pick([DREAM_DIARY[dreamt[Math.floor(r() * dreamt.length)]]]) });

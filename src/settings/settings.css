@@ -292,6 +292,30 @@ select {
   line-height: 1.45;
 }
 
+.guest-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0 0 6px;
+}
+
+.guest-actions input[type='text'] {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 8px;
+  border-radius: 6px;
+  border: 1px solid #3a4250;
+  background: #1e232c;
+  color: inherit;
+}
+
+.guest-note {
+  display: block;
+  color: #8a96a8;
+  word-break: break-all;
+  margin: 0 0 8px;
+}
+
 .drawings {
   flex-wrap: wrap;
 }

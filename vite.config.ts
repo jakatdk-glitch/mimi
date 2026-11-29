@@ -23,6 +23,7 @@ export default defineConfig({
         bubble: resolve(root, 'bubble.html'),
         twin: resolve(root, 'twin.html'),
         decor: resolve(root, 'decor.html'),
+        guest: resolve(root, 'guest.html'),
       },
     },
   },

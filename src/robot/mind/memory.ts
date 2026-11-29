@@ -60,7 +60,9 @@ export type MemoryKind =
   | 'lulled'
   /** покормили файлом; среди еды было любимое */
   | 'fed'
-  | 'fedFavorite';
+  | 'fedFavorite'
+  /** приходил гость — другой Mimi по открытке */
+  | 'guest';
 
 export interface FindNote {
   id: string;
@@ -101,6 +103,8 @@ export interface DayLog {
   sky?: { moon?: MoonName; shower?: string; stray?: boolean; season?: SeasonDay };
   /** что снилось (сны из прожитого дня) */
   dreams?: string[];
+  /** кто приходил в гости: подписи с открыток (пустая — без подписи) */
+  guests?: string[];
 }
 
 const DAY_KEY = 'mimi.day';
@@ -219,6 +223,12 @@ export class DayMemory {
   discovered(id: string) {
     this.rollover();
     this.day.discoveries = [...(this.day.discoveries ?? []), id];
+    this.dirty = true;
+  }
+
+  guest(from: string) {
+    this.rollover();
+    this.day.guests = [...(this.day.guests ?? []), from].slice(-10);
     this.dirty = true;
   }
 

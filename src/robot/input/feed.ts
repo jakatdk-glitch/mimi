@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
+import { emit } from '@tauri-apps/api/event';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { getLang } from '../../i18n';
 import { countTaste, favoriteTaste, TASTE_ICON, TASTE_NAMES, tasteOf, type Taste } from '../life/taste';
@@ -146,8 +147,17 @@ export function setupFeed(ctx: RobotContext): () => void {
     const un = getCurrentWebview().onDragDropEvent(({ payload }) => {
       if (payload.type === 'enter' || payload.type === 'over') over(onRobot(payload.position.x, payload.position.y));
       else if (payload.type === 'drop') {
-        if (onRobot(payload.position.x, payload.position.y)) void bitesOf(payload.paths).then(eat);
-        else over(false);
+        if (!onRobot(payload.position.x, payload.position.y)) over(false);
+        else {
+          // открытка другого Mimi — не еда: это приглашение в гости
+          const card = payload.paths.find((p) => p.toLowerCase().endsWith('.mimi'));
+          if (card) {
+            over(false);
+            void invoke<string>('read_card', { path: card })
+              .then((text) => emit('guest-invite', text))
+              .catch(() => brain.trigger('confused', 1500));
+          } else void bitesOf(payload.paths).then(eat);
+        }
       } else over(false);
     });
     return () => {

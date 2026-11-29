@@ -120,7 +120,15 @@ export type Topic =
   | 'tasteFavorite'
   | 'tasteFeast'
   | 'tasteHeavy'
-  | 'tasteTiny';
+  | 'tasteTiny'
+  | 'guestFirst'
+  | 'guestHello'
+  | 'guestHelloFrom'
+  | 'guestDance'
+  | 'guestSneeze'
+  | 'guestGift'
+  | 'guestBye'
+  | 'guestLater';
 
 const G: Record<string, Lines> = {
   // общие кусочки
@@ -479,6 +487,40 @@ G.drawPerson = {
 G.drawFriends = {
   ru: ['Это мы с тобой!', 'Нарисовал нас! Повешу на стенку', 'Смотри, это мы. Держимся за руки'],
   en: ['This is us!', 'I drew us! Going on my wall', 'Look, it’s us. Holding hands'],
+};
+
+// гости — другие Mimi по открыткам
+G.guestFirst = {
+  ru: ['Ещё один Mimi! Настоящий! Значит, я не один!', 'Ой! Другой Mimi! Не голограмма — настоящий!'],
+  en: ['Another Mimi! A real one! So I’m not alone!', 'Whoa! Another Mimi! Not a hologram, a real one!'],
+};
+G.guestHello = {
+  ru: ['О, гость! Привет, Mimi!', 'Ко мне пришли в гости!', 'Привет-привет, другой Mimi!'],
+  en: ['Oh, a guest! Hi, Mimi!', 'Someone came to visit!', 'Hi-hi, other Mimi!'],
+};
+G.guestHelloFrom = {
+  ru: ['Гость! Mimi от {item}!', 'Привет! Это Mimi от {item}', 'Ура, Mimi от {item} пришёл!'],
+  en: ['A guest! Mimi from {item}!', 'Hi! It’s Mimi from {item}', 'Yay, Mimi from {item} is here!'],
+};
+G.guestDance = {
+  ru: ['Потанцуем?', 'Танцуем вместе!', 'Раз-два, вместе!'],
+  en: ['Shall we dance?', 'Let’s dance together!', 'One-two, together!'],
+};
+G.guestSneeze = {
+  ru: ['Будь здоров! Хи-хи', 'Апчхи на апчхи!', 'Мы чихаем одинаково!'],
+  en: ['Bless you! Hee-hee', 'Achoo for achoo!', 'We sneeze the same way!'],
+};
+G.guestGift = {
+  ru: ['Гость подарил мне {item}!', 'Это мне? {Item}! Спасибо!', 'Подарок — {item}! Положу в коллекцию'],
+  en: ['My guest gave me a {item}!', 'For me? A {item}! Thank you!', 'A gift: a {item}! Going in my collection'],
+};
+G.guestBye = {
+  ru: ['Пока! Приходи ещё!', 'До встречи, Mimi!', 'Заходи ещё в гости!'],
+  en: ['Bye! Come again!', 'See you, Mimi!', 'Visit again soon!'],
+};
+G.guestLater = {
+  ru: ['Гость! Но сейчас неудобно... Позови его чуть позже', 'Ой, тут нет места для гостя. Давай попозже?'],
+  en: ['A guest! But it’s not a good time... Invite them a bit later', 'Oops, no room for a guest here. Later?'],
 };
 
 // кормление: вкус файла по расширению и размеру

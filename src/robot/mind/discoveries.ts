@@ -18,6 +18,7 @@ export type DiscoveryId =
   | 'cursorIsYou'
   | 'binMystery'
   | 'notAlone'
+  | 'otherMimis'
   | 'starsOrPixels'
   | 'beyondScreen'
   | 'bestFriend'
@@ -124,6 +125,13 @@ export const DISCOVERIES: Record<DiscoveryId, DiscoveryDef> = {
     thoughts: [['Где сейчас мой двойник?', 'Where is my twin now?']],
     title: ['Может, есть и другие Mimi', 'There may be other Mimis'],
   },
+  otherMimis: {
+    ready: (f) => f.total('guest') >= 1,
+    say: ['Есть и другие Mimi! У каждого свой экран и свой человек', 'There are other Mimis! Each with a screen and a person of their own'],
+    diary: ['Теперь я точно знаю: я не один. Где-то есть другие Mimi, у каждого — свой экран и свой человек. Они ходят друг к другу в гости по открыткам!', 'Now I know for sure: I’m not alone. Somewhere there are other Mimis, each with a screen and a person of their own. They visit each other with postcards!'],
+    thoughts: [['Интересно, как там поживает мой гость?', 'I wonder how my guest is doing?']],
+    title: ['Есть и другие Mimi', 'There are other Mimis'],
+  },
   starsOrPixels: {
     ready: (f) => f.built('telescope'),
     say: ['Звёзды — это пиксели? Или пиксели — это звёзды?', 'Are stars pixels? Or are pixels stars?'],
@@ -168,6 +176,7 @@ export const DISCOVERY_ORDER: DiscoveryId[] = [
   'cursorIsYou',
   'binMystery',
   'notAlone',
+  'otherMimis',
   'starsOrPixels',
   'beyondScreen',
   'bestFriend',

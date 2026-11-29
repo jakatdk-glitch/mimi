@@ -128,6 +128,14 @@ const KIND: Record<Topic, Kind> = {
   tasteFeast: 'major',
   tasteHeavy: 'major',
   tasteTiny: 'major',
+  guestFirst: 'script',
+  guestHello: 'script',
+  guestHelloFrom: 'script',
+  guestDance: 'script',
+  guestSneeze: 'script',
+  guestGift: 'script',
+  guestBye: 'script',
+  guestLater: 'major',
 };
 
 /** голос под текст: характер писков по теме */
@@ -232,6 +240,14 @@ const VOICE: Partial<Record<Topic, string>> = {
   tasteFeast: 'yay',
   tasteHeavy: 'sleepy',
   tasteTiny: 'curious',
+  guestFirst: 'surprised',
+  guestHello: 'greeting',
+  guestHelloFrom: 'greeting',
+  guestDance: 'yay',
+  guestSneeze: 'tease',
+  guestGift: 'love',
+  guestBye: 'goodbye',
+  guestLater: 'confused',
 };
 
 /** что можно сказать в тихом режиме (фокус, кино) */

@@ -208,3 +208,12 @@ footer {
 .hearts-empty {
   color: #3a4352;
 }
+
+select {
+  font: inherit;
+  padding: 3px 6px;
+  border: 1px solid #3a4352;
+  border-radius: 6px;
+  background: #262c37;
+  color: #e6ebf2;
+}

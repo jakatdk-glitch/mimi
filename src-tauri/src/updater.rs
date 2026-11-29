@@ -9,6 +9,8 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_updater::{Update, Updater, UpdaterExt};
 
+use crate::i18n::tr;
+
 const FIRST_CHECK: Duration = Duration::from_secs(30);
 const RECHECK: Duration = Duration::from_secs(6 * 60 * 60);
 
@@ -61,7 +63,7 @@ async fn check(app: &AppHandle) -> Result<Option<UpdateInfo>, String> {
     let info = update.as_ref().map(UpdateInfo::from);
     *app.state::<PendingUpdate>().0.lock().unwrap() = update;
     if let Some(info) = &info {
-        crate::tray::set_update_label(app, &format!("Обновить до {}…", info.version));
+        refresh_label(app);
         let _ = app.emit("update-available", info.clone());
     }
     Ok(info)
@@ -77,7 +79,7 @@ async fn install(app: &AppHandle) -> Result<(), String> {
             .check()
             .await
             .map_err(|e| e.to_string())?
-            .ok_or("новых версий нет")?,
+            .ok_or(tr("новых версий нет", "no new versions"))?,
     };
 
     let tray_app = app.clone();
@@ -91,7 +93,8 @@ async fn install(app: &AppHandle) -> Result<(), String> {
                     let pct = done as u64 * 100 / total;
                     if pct != last_pct {
                         last_pct = pct;
-                        crate::tray::set_tooltip(&tray_app, &format!("Mimi — скачиваю обновление: {pct}%"));
+                        let text = tr("Mimi — скачиваю обновление", "Mimi — downloading update");
+                        crate::tray::set_tooltip(&tray_app, &format!("{text}: {pct}%"));
                     }
                 }
             },
@@ -103,9 +106,13 @@ async fn install(app: &AppHandle) -> Result<(), String> {
 }
 
 fn ask_install(app: &AppHandle, info: &UpdateInfo) {
-    let mut text = format!("Вышла Mimi {}. Установить сейчас?", info.version);
+    let mut text = if crate::i18n::english() {
+        format!("Mimi {} is out. Install now?", info.version)
+    } else {
+        format!("Вышла Mimi {}. Установить сейчас?", info.version)
+    };
     if let Some(notes) = info.notes.as_deref().filter(|n| !n.trim().is_empty()) {
-        text.push_str("\n\nЧто нового:\n");
+        text.push_str(tr("\n\nЧто нового:\n", "\n\nWhat's new:\n"));
         text.push_str(notes.trim());
     }
     let app = app.clone();
@@ -113,7 +120,7 @@ fn ask_install(app: &AppHandle, info: &UpdateInfo) {
         if message_box(&text, Kind::Question) {
             if let Err(e) = tauri::async_runtime::block_on(install(&app)) {
                 crate::tray::set_tooltip(&app, "Mimi");
-                message_box(&format!("Не удалось установить обновление:\n{e}"), Kind::Error);
+                message_box(&format!("{}\n{e}", tr("Не удалось установить обновление:", "Could not install the update:")), Kind::Error);
             }
         }
     });
@@ -139,7 +146,7 @@ fn message_box(text: &str, kind: Kind) -> bool {
             Kind::Question => MB_YESNO | MB_ICONQUESTION,
             Kind::Error => MB_OK | MB_ICONERROR,
         };
-        let (text, title) = (wide(text), wide("Обновление Mimi"));
+        let (text, title) = (wide(text), wide(tr("Обновление Mimi", "Mimi update")));
         // SAFETY: строки живут до конца вызова и оканчиваются нулём.
         let answer = unsafe {
             MessageBoxW(std::ptr::null_mut(), text.as_ptr(), title.as_ptr(), flags | MB_TOPMOST | MB_SETFOREGROUND)
@@ -157,6 +164,18 @@ fn notify(text: String, kind: Kind) {
     std::thread::spawn(move || message_box(&text, kind));
 }
 
+/// Текст пункта обновлений в трее на текущем языке.
+pub fn refresh_label(app: &AppHandle) {
+    let version = app
+        .try_state::<PendingUpdate>()
+        .and_then(|p| p.0.lock().unwrap().as_ref().map(|u| u.version.clone()));
+    let text = match version {
+        Some(v) => format!("{} {v}…", tr("Обновить до", "Update to")),
+        None => tr("Проверить обновления", "Check for updates").to_string(),
+    };
+    crate::tray::set_update_label(app, &text);
+}
+
 /// Пункт трея: если обновление уже найдено — предложить поставить, иначе проверить с ответом.
 pub fn tray_clicked(app: &AppHandle) {
     let pending = app.state::<PendingUpdate>().0.lock().unwrap().as_ref().map(UpdateInfo::from);
@@ -168,8 +187,11 @@ pub fn tray_clicked(app: &AppHandle) {
     tauri::async_runtime::spawn(async move {
         match check(&app).await {
             Ok(Some(info)) => ask_install(&app, &info),
-            Ok(None) => notify(format!("У вас последняя версия — {}.", app.package_info().version), Kind::Info),
-            Err(e) => notify(format!("Не удалось проверить обновления:\n{e}"), Kind::Error),
+            Ok(None) => notify(
+                format!("{} {}.", tr("У вас последняя версия —", "You have the latest version,"), app.package_info().version),
+                Kind::Info,
+            ),
+            Err(e) => notify(format!("{}\n{e}", tr("Не удалось проверить обновления:", "Could not check for updates:")), Kind::Error),
         }
     });
 }

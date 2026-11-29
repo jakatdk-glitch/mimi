@@ -1,8 +1,16 @@
 import { emit, listen } from '@tauri-apps/api/event';
 import { IS_TAURI } from '../platform/tauri';
+import type { AccessoryChoice, ShellName } from '../robot/skins';
+import type { LangChoice } from '../i18n';
 
 export interface Settings {
+  /** язык интерфейса */
+  lang: LangChoice;
   eyeColor: string;
+  /** цвет корпуса */
+  shell: ShellName;
+  /** что на голове: конкретная вещь или «по сезону» */
+  accessory: AccessoryChoice;
   /** масштаб окна, 1 = 300x300 */
   size: number;
   followCursor: boolean;
@@ -13,6 +21,9 @@ export interface Settings {
   /** 0..1 */
   musicSensitivity: number;
   volume: number;
+  /** громкость эмоций и реакций, сценок — множители к общей */
+  reactionVolume: number;
+  sceneVolume: number;
   muted: boolean;
   dnd: boolean;
   sleepAfterMin: number;
@@ -34,7 +45,10 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
+  lang: 'auto',
   eyeColor: '#3ef0ff',
+  shell: 'white',
+  accessory: 'auto',
   size: 1,
   followCursor: true,
   gravity: true,
@@ -42,6 +56,8 @@ export const DEFAULT_SETTINGS: Settings = {
   musicEnabled: true,
   musicSensitivity: 0.5,
   volume: 0.6,
+  reactionVolume: 1,
+  sceneVolume: 1,
   muted: false,
   dnd: false,
   sleepAfterMin: 3,

@@ -11,6 +11,7 @@ import { CX, CY, FACE, TAU, popText, star, tri } from './sceneKit';
 import { WAVE2 } from './scenes2';
 import { WAVE3 } from './scenes3';
 import type { EmotionName, SceneName } from './emotions';
+import { tr } from '../i18n';
 import type { Overlay } from './expressions';
 
 export type SceneSound =
@@ -158,7 +159,7 @@ const WAVE1: Partial<Record<SceneName, Scene>> = {
           c.fillRect(CX + Math.cos(a) * sp * tt - sz / 2, CY + Math.sin(a) * sp * tt + 60 * tt * tt - sz / 2, sz, sz);
         }
       }
-      if (t > 0.38) popText(c, 'БУМ!', CX, CY, backOut(clamp01((t - 0.38) / 0.25)) * (1 - ramp(t, 1.1, 1.5)), '#ffd65a', 40, -0.12);
+      if (t > 0.38) popText(c, tr('БУМ!', 'BOOM!'), CX, CY, backOut(clamp01((t - 0.38) / 0.25)) * (1 - ramp(t, 1.1, 1.5)), '#ffd65a', 40, -0.12);
     },
     head(c, s) {
       // клубы дыма над головой
@@ -381,7 +382,7 @@ const WAVE1: Partial<Record<SceneName, Scene>> = {
           c.fill();
         }
       }
-      popText(c, 'апчхи!', 214, 46, backOut(clamp01(tt / 0.2)) * (1 - ramp(tt, 0.5, 0.8)), s.rgb(1), 24, 0.15);
+      popText(c, tr('апчхи!', 'achoo!'), 214, 46, backOut(clamp01(tt / 0.2)) * (1 - ramp(tt, 0.5, 0.8)), s.rgb(1), 24, 0.15);
     },
   },
 
@@ -628,7 +629,7 @@ const WAVE1: Partial<Record<SceneName, Scene>> = {
           c.fillRect(CX - 12 + noise(s.seed, i) * 24, 168 + 70 * tt * tt * 4, 2.5, 2.5);
         }
       }
-      popText(c, 'ик!', 218, 52, backOut(clamp01((t - 2.15) / 0.2)) * (1 - ramp(t, 2.6, 2.9)), s.rgb(1), 26, 0.2);
+      popText(c, tr('ик!', 'hic!'), 218, 52, backOut(clamp01((t - 2.15) / 0.2)) * (1 - ramp(t, 2.6, 2.9)), s.rgb(1), 26, 0.2);
     },
   },
 };

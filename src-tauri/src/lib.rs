@@ -1,5 +1,7 @@
 mod audio;
+mod i18n;
 mod perch;
+mod sounds;
 mod system;
 mod tray;
 mod updater;
@@ -32,7 +34,7 @@ pub(crate) fn open_settings_window(app: &AppHandle) -> tauri::Result<()> {
         return Ok(());
     }
     dev_webview_args(WebviewWindowBuilder::new(app, "settings", WebviewUrl::App("settings.html".into())))
-        .title("Mimi — настройки")
+        .title(i18n::tr("Mimi — настройки", "Mimi — settings"))
         .inner_size(400.0, 640.0)
         .min_inner_size(360.0, 400.0)
         .resizable(true)
@@ -169,9 +171,15 @@ pub fn run() {
             updater::install_update,
             perch::foreground_window,
             perch::watch_perch,
-            perch::surface_below
+            perch::surface_below,
+            i18n::set_language,
+            sounds::list_sounds,
+            sounds::read_sound,
+            sounds::open_sounds_folder
         ])
         .setup(|app| {
+            i18n::init();
+            updater::start(app.handle().clone());
             tray::setup(app)?;
 
             let enabled = Arc::new(AtomicBool::new(true));
@@ -180,7 +188,6 @@ pub fn run() {
             system::start(app.handle().clone());
             system::watch_fullscreen(app.handle().clone());
             system::watch_typing(app.handle().clone());
-            updater::start(app.handle().clone());
             perch::start(app.handle().clone());
 
             // Alt+F4 по роботу прячет его в трей, а не закрывает приложение.

@@ -2,6 +2,7 @@
 
 import { backOut, blinkAt, clamp01, hold, noise, pulse, ramp, smooth } from './anim';
 import type { SceneName } from './emotions';
+import { tr } from '../i18n';
 import { CX, CY, FACE, TAU, popText, tri } from './sceneKit';
 import type { Scene } from './scenes';
 
@@ -711,7 +712,7 @@ export const WAVE2: Partial<Record<SceneName, Scene>> = {
           c.fill();
         }
       }
-      popText(c, 'С ДР!', CX, FACE.y + 18, backOut(clamp01((t - 0.3) / 0.3)) * a, s.rgb(1), 22);
+      popText(c, tr('С ДР!', 'HBD!'), CX, FACE.y + 18, backOut(clamp01((t - 0.3) / 0.3)) * a, s.rgb(1), 22);
     },
   },
 };

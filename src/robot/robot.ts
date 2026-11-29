@@ -15,6 +15,8 @@ import { setupWalk } from './input/walk';
 import { setupGames } from './games';
 import { setupLife, type LifeControl } from './life';
 import { Bond } from './life/bond';
+import { seasonalAccessory } from './skins';
+import { resolveLang, setLang } from '../i18n';
 import { BASE, type RobotRenderer } from './renderer';
 import { SoundFx } from './sound';
 import type { RobotContext } from './types';
@@ -108,10 +110,17 @@ export function createRobot(
 
   const apply = (s: Settings, prev: Settings | null) => {
     settings = s;
+    const lang = resolveLang(s.lang);
+    setLang(lang);
+    if (IS_TAURI && (!prev || prev.lang !== s.lang)) void invoke('set_language', { lang }).catch(() => {});
     renderer.setEyeColor(s.eyeColor);
+    renderer.setShell(s.shell);
+    renderer.setAccessory(s.accessory === 'auto' ? seasonalAccessory(new Date(), s.birthday) : s.accessory);
     renderer.setFollowEnabled(s.followCursor);
     renderer.setCalm(s.noFlashes);
     sound.volume = s.volume;
+    sound.reactionVolume = s.reactionVolume;
+    sound.sceneVolume = s.sceneVolume;
     sound.muted = s.muted || s.dnd || quietReasons.size > 0;
     // с привязанностью настроение само держится повыше
     brain.moodBase = 0.5 + 0.2 * bond.level;
@@ -199,6 +208,10 @@ export function createRobot(
       // трей: прощание перед выходом или скрытием, приветствие при показе
       const offFarewell = await listen('farewell', () => brain.react('goodbye'));
       const offHello = await listen('hello', () => brain.react('greeting'));
+      // записанные звуки: при запуске и по кнопке «Перечитать звуки» в настройках
+      void sound.loadSamples();
+      const offSounds = await listen('sounds-reload', () => void sound.loadSamples());
+      cleanups.push(offSounds);
       // на весь экран: видео — смотрим вместе с попкорном, игра — прячемся и ничего не считаем,
       // чтобы не мешать и не тратить ресурсы
       let hiddenByFullscreen = false;
@@ -335,6 +348,8 @@ export function createRobot(
     if (bday && bday === `${String(m).padStart(2, '0')}-${String(day).padStart(2, '0')}` && once('mimi.birthday', dayKey(d))) {
       brain.scene('birthday');
     }
+    // «по сезону»: аксессуар меняется сам, когда наступает праздник
+    if (settings.accessory === 'auto') renderer.setAccessory(seasonalAccessory(d, settings.birthday));
     // зима: иногда идёт снег
     const winter = (m === 12 && day >= 10) || (m === 1 && day <= 10);
     if (winter && brain.emotion === 'idle' && Math.random() < 1 / 30) brain.scene('snow');

@@ -1,3 +1,4 @@
+import { invoke } from '@tauri-apps/api/core';
 import type { EmotionName, ReactionName } from './emotions';
 import type { SceneSound } from './scenes';
 
@@ -21,7 +22,8 @@ interface Tone {
   vibrato?: { rate: number; depth: number };
 }
 
-// Короткие «роботские» звуки синтезируются на лету: никаких файлов.
+// Короткие «роботские» звуки синтезируются на лету. Если в папке звуков лежит запись
+// с таким же именем (happy.ogg, greeting.wav, bang-2.mp3…), вместо синтеза играет она.
 const SOUNDS: Partial<Record<EmotionName, Tone[]>> = {
   happy: [
     { at: 0, f0: 1200, f1: 1800, dur: 0.07, type: 'triangle' },
@@ -225,11 +227,67 @@ const QUIET_FROM: Partial<Record<EmotionName, EmotionName[]>> = {
   curious: ['idle', 'dance', 'happy', 'love'],
 };
 
+/** все имена звуков: эмоции, реакции, сценки и щелчок метронома */
+export function soundNames(): string[] {
+  return [...Object.keys(SOUNDS), ...Object.keys(REACTION_SOUNDS), ...Object.keys(SCENE_SOUNDS), 'tick'];
+}
+
+/** «bang-2.ogg» → «bang» */
+const sampleKey = (file: string) => file.replace(/\.[^.]+$/, '').replace(/-\d+$/, '').toLowerCase();
+
 export class SoundFx {
   volume = 0.6;
+  /** отдельно: эмоции и реакции, сценки «экрана-театра» */
+  reactionVolume = 1;
+  sceneVolume = 1;
   muted = false;
   private ctx: AudioContext | null = null;
   private lastPlay = 0;
+  /** записи по имени звука; вариантов может быть несколько — играет случайный */
+  private samples = new Map<string, AudioBuffer[]>();
+
+  /** перечитать папку звуков (при запуске и по кнопке в настройках) */
+  async loadSamples() {
+    const ctx = this.ensure();
+    if (!ctx) return;
+    const next = new Map<string, AudioBuffer[]>();
+    const known = new Set(soundNames().map((n) => n.toLowerCase()));
+    let files: string[] = [];
+    try {
+      files = await invoke<string[]>('list_sounds');
+    } catch {
+      files = [];
+    }
+    for (const file of files) {
+      const key = sampleKey(file);
+      if (!known.has(key)) continue;
+      try {
+        const bytes = await invoke<ArrayBuffer>('read_sound', { name: file });
+        const buf = await ctx.decodeAudioData(bytes);
+        next.set(key, [...(next.get(key) ?? []), buf]);
+      } catch {
+        // не аудио или битый файл — оставляем синтез
+      }
+    }
+    this.samples = next;
+  }
+
+  /** сыграть запись, если она есть; true — сыграна */
+  private playSample(name: string, gain: number) {
+    const list = this.samples.get(name.toLowerCase());
+    if (!list?.length) return false;
+    if (this.muted || this.volume <= 0 || gain <= 0) return true;
+    const ctx = this.ensure();
+    if (!ctx || ctx.state !== 'running') return true;
+    const src = ctx.createBufferSource();
+    src.buffer = list[Math.floor(Math.random() * list.length)];
+    const g = ctx.createGain();
+    g.gain.value = 0.8 * this.volume * gain;
+    src.connect(g).connect(ctx.destination);
+    src.start();
+    src.onended = () => g.disconnect();
+    return true;
+  }
 
   /** AudioContext можно запустить только после жеста пользователя */
   unlock() {
@@ -249,6 +307,7 @@ export class SoundFx {
   /** щелчок метронома; accent = первая доля такта */
   tick(accent: boolean) {
     if (this.muted) return;
+    if (this.playSample('tick', accent ? 1 : 0.7)) return;
     const ctx = this.ensure();
     if (!ctx || ctx.state !== 'running') return;
     const t = ctx.currentTime + 0.005;
@@ -265,36 +324,38 @@ export class SoundFx {
 
   playReaction(r: ReactionName) {
     const tones = REACTION_SOUNDS[r];
-    if (tones) this.playTones(tones);
+    if (tones || this.samples.has(r)) this.playTones(r, tones ?? []);
   }
 
   play(emotion: EmotionName, from?: EmotionName) {
     const tones = SOUNDS[emotion];
-    if (!tones) return;
+    if (!tones && !this.samples.has(emotion)) return;
     if (from && QUIET_FROM[emotion]?.includes(from)) return;
-    this.playTones(tones);
+    this.playTones(emotion, tones ?? []);
   }
 
   /** звуки сценок идут по таймингу анимации, поэтому без ограничения частоты */
   playScene(name: SceneSound) {
+    if (this.playSample(name, this.sceneVolume)) return;
     const s = SCENE_SOUNDS[name];
-    this.render(s.tones ?? [], s.noise ?? []);
+    this.render(s.tones ?? [], s.noise ?? [], this.sceneVolume);
   }
 
-  private playTones(tones: Tone[]) {
+  private playTones(name: string, tones: Tone[]) {
     const now = performance.now();
     if (now - this.lastPlay < 250) return;
     this.lastPlay = now;
-    this.render(tones, []);
+    if (this.playSample(name, this.reactionVolume)) return;
+    this.render(tones, [], this.reactionVolume);
   }
 
-  private render(tones: Tone[], noises: Noise[]) {
-    if (this.muted || this.volume <= 0) return;
+  private render(tones: Tone[], noises: Noise[], gain: number) {
+    if (this.muted || this.volume <= 0 || gain <= 0) return;
 
     const ctx = this.ensure();
     if (!ctx || ctx.state !== 'running') return;
     const master = ctx.createGain();
-    master.gain.value = 0.22 * this.volume;
+    master.gain.value = 0.22 * this.volume * gain;
     const lp = ctx.createBiquadFilter();
     lp.type = 'lowpass';
     lp.frequency.value = 5000;

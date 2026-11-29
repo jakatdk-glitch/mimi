@@ -1,14 +1,20 @@
 import { getVersion } from '@tauri-apps/api/app';
 import { invoke } from '@tauri-apps/api/core';
 import { emit, listen } from '@tauri-apps/api/event';
+import { getCurrentWindow } from '@tauri-apps/api/window';
 import { disable as disableAutostart, enable as enableAutostart, isEnabled as autostartEnabled } from '@tauri-apps/plugin-autostart';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { plural, resolveLang, setLang, tr, type LangChoice } from '../i18n';
 import { IS_TAURI } from '../platform/tauri';
 import { DevPanel, type MetronomeState } from '../robot/DevPanel';
 import { AUDIO_EVENT, loudnessThreshold, type AudioFrame } from '../robot/input/audio';
 import { readBond } from '../robot/life/bond';
 import type { FocusState } from '../robot/life/focus';
+import { ACCESSORIES, SHELLS, SHELL_NAMES, type Accessory, type AccessoryChoice, type ShellName } from '../robot/skins';
+import { soundNames } from '../robot/sound';
 import { DEFAULT_SETTINGS, EYE_COLORS, loadSettings, onSettingsChanged, publishSettings, type Settings } from './settings';
+
+type Setter = <K extends keyof Settings>(key: K, value: Settings[K]) => void;
 
 function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
@@ -31,6 +37,10 @@ function Slider(props: { value: number; min: number; max: number; step: number; 
   );
 }
 
+const pct = (v: number) => `${Math.round(v * 100)}%`;
+const minutes = (v: number) => `${v} ${tr('мин', 'min')}`;
+const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+
 function AudioMeter({ sensitivity }: { sensitivity: number }) {
   const [level, setLevel] = useState(0);
   const peak = useRef(0);
@@ -46,10 +56,73 @@ function AudioMeter({ sensitivity }: { sensitivity: number }) {
   const pos = (v: number) => Math.max(0, Math.min(1, (Math.log10(Math.max(v, 1e-3)) + 3) / 2.7)) * 100;
   const thr = loudnessThreshold(sensitivity);
   return (
-    <div className="meter" title="Текущая громкость системного звука и порог танца">
+    <div className="meter" title={tr('Текущая громкость системного звука и порог танца', 'System sound level and the dance threshold')}>
       <div className={`meter-fill ${level > thr ? 'loud' : ''}`} style={{ width: `${pos(level)}%` }} />
       <div className="meter-thr" style={{ left: `${pos(thr)}%` }} />
     </div>
+  );
+}
+
+const SHELL_LABELS: Record<ShellName, [string, string]> = {
+  white: ['Белый', 'White'],
+  mint: ['Мятный', 'Mint'],
+  pink: ['Розовый', 'Pink'],
+  lavender: ['Лавандовый', 'Lavender'],
+  sky: ['Голубой', 'Sky'],
+  sun: ['Солнечный', 'Sunny'],
+  graphite: ['Графит', 'Graphite'],
+};
+
+const ACCESSORY_LABELS: Record<AccessoryChoice, [string, string]> = {
+  auto: ['По сезону', 'Seasonal'],
+  none: ['Ничего', 'Nothing'],
+  santa: ['Новогодняя шапка', 'Santa hat'],
+  pumpkin: ['Тыква', 'Pumpkin'],
+  bow: ['Бантик', 'Bow'],
+  party: ['Праздничный колпак', 'Party hat'],
+  flower: ['Цветочек', 'Flower'],
+};
+
+function Appearance({ s, set }: { s: Settings; set: Setter }) {
+  const choices: AccessoryChoice[] = ['auto', ...ACCESSORIES];
+  return (
+    <section>
+      <h2>{tr('Внешний вид', 'Appearance')}</h2>
+      <Row label={tr('Цвет глаз', 'Eye color')}>
+        <span className="swatches">
+          {EYE_COLORS.map((c) => (
+            <button key={c} className={`swatch ${c === s.eyeColor ? 'active' : ''}`} style={{ background: c }} onClick={() => set('eyeColor', c)} aria-label={c} />
+          ))}
+          <input type="color" value={s.eyeColor} onChange={(e) => set('eyeColor', e.target.value)} />
+        </span>
+      </Row>
+      <Row label={tr('Корпус', 'Body')}>
+        <span className="swatches">
+          {SHELL_NAMES.map((n) => (
+            <button
+              key={n}
+              className={`swatch ${n === s.shell ? 'active' : ''}`}
+              style={{ background: `linear-gradient(${SHELLS[n].top}, ${SHELLS[n].bottom})` }}
+              onClick={() => set('shell', n)}
+              title={tr(...SHELL_LABELS[n])}
+              aria-label={tr(...SHELL_LABELS[n])}
+            />
+          ))}
+        </span>
+      </Row>
+      <Row label={tr('На голове', 'On the head')} hint={tr('«по сезону» — шапка зимой, тыква на Хэллоуин…', '“seasonal”: a hat in winter, a pumpkin on Halloween…')}>
+        <select value={s.accessory} onChange={(e) => set('accessory', e.target.value as Accessory)}>
+          {choices.map((a) => (
+            <option key={a} value={a}>
+              {tr(...ACCESSORY_LABELS[a])}
+            </option>
+          ))}
+        </select>
+      </Row>
+      <Row label={tr('Размер', 'Size')}>
+        <Slider value={s.size} min={0.5} max={1.6} step={0.05} onChange={(v) => set('size', v)} format={pct} />
+      </Row>
+    </section>
   );
 }
 
@@ -99,12 +172,12 @@ function Updates() {
   };
 
   const hint: Record<UpdateStatus['kind'], string> = {
-    idle: 'проверяются сами раз в несколько часов',
-    checking: 'проверяю…',
-    latest: 'у вас последняя версия',
-    available: status.kind === 'available' ? `вышла версия ${status.info.version}` : '',
-    installing: 'скачиваю, потом Mimi перезапустится…',
-    error: status.kind === 'error' ? `не получилось: ${status.message}` : '',
+    idle: tr('проверяются сами раз в несколько часов', 'checked automatically every few hours'),
+    checking: tr('проверяю…', 'checking…'),
+    latest: tr('у вас последняя версия', 'you have the latest version'),
+    available: status.kind === 'available' ? `${tr('вышла версия', 'version')} ${status.info.version}${tr('', ' is out')}` : '',
+    installing: tr('скачиваю, потом Mimi перезапустится…', 'downloading, then Mimi will restart…'),
+    error: status.kind === 'error' ? `${tr('не получилось', 'failed')}: ${status.message}` : '',
   };
 
   return (
@@ -116,10 +189,12 @@ function Updates() {
         </span>
         <span className="row-control">
           {status.kind === 'available' ? (
-            <button className="btn primary" onClick={() => void install()}>Установить</button>
+            <button className="btn primary" onClick={() => void install()}>
+              {tr('Установить', 'Install')}
+            </button>
           ) : (
             <button className="btn" disabled={!IS_TAURI || status.kind === 'checking' || status.kind === 'installing'} onClick={() => void check()}>
-              Проверить
+              {tr('Проверить', 'Check')}
             </button>
           )}
         </span>
@@ -131,28 +206,26 @@ function Updates() {
 
 function Friendship() {
   const [bond] = useState(readBond);
-  const days = bond.days;
-  const word = days % 10 === 1 && days % 100 !== 11 ? 'день' : [2, 3, 4].includes(days % 10) && ![12, 13, 14].includes(days % 100) ? 'дня' : 'дней';
   return (
     <div className="row">
       <span className="row-label">
-        Дружба
-        <small>растёт, когда вы рядом, гладите и играете</small>
+        {tr('Дружба', 'Friendship')}
+        <small>{tr('растёт, когда вы рядом, гладите и играете', 'grows when you are around, pet and play')}</small>
       </span>
       <span className="row-control">
-        <span className="hearts" aria-label={`${bond.hearts} из 5`}>
+        <span className="hearts" aria-label={`${bond.hearts} / 5`}>
           {'♥'.repeat(bond.hearts)}
           <span className="hearts-empty">{'♥'.repeat(5 - bond.hearts)}</span>
         </span>
         <output>
-          {days} {word}
+          {bond.days} {plural(bond.days, ['день', 'дня', 'дней'], ['day', 'days'])}
         </output>
       </span>
     </div>
   );
 }
 
-function Pomodoro({ s, set }: { s: Settings; set: <K extends keyof Settings>(key: K, value: Settings[K]) => void }) {
+function Pomodoro({ s, set }: { s: Settings; set: Setter }) {
   const [state, setState] = useState<FocusState>({ phase: 'off', endsAt: 0 });
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
@@ -168,30 +241,51 @@ function Pomodoro({ s, set }: { s: Settings; set: <K extends keyof Settings>(key
   const left = Math.max(0, Math.round((state.endsAt - now) / 1000));
   const status =
     state.phase === 'focus'
-      ? `фокус, осталось ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`
+      ? `${tr('фокус, осталось', 'focus, left')} ${mmss(left)}`
       : state.phase === 'break'
-        ? `перерыв, ещё ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`
-        : 'тихо сторожит, пока вы работаете, потом зовёт отдохнуть';
+        ? `${tr('перерыв, ещё', 'break, left')} ${mmss(left)}`
+        : tr('тихо сторожит, пока вы работаете, потом зовёт отдохнуть', 'quietly keeps watch while you work, then calls you to rest');
   return (
     <>
       <div className="row">
         <span className="row-label">
-          Помидорка
+          {tr('Помидорка', 'Pomodoro')}
           <small>{status}</small>
         </span>
         <span className="row-control">
           <button className={`btn ${state.phase === 'off' ? 'primary' : ''}`} disabled={!IS_TAURI} onClick={() => void emit('focus', state.phase === 'off')}>
-            {state.phase === 'off' ? 'Начать' : 'Остановить'}
+            {state.phase === 'off' ? tr('Начать', 'Start') : tr('Остановить', 'Stop')}
           </button>
         </span>
       </div>
-      <Row label="Фокус">
-        <Slider value={s.focusMin} min={10} max={60} step={5} onChange={(v) => set('focusMin', v)} format={(v) => `${v} мин`} />
+      <Row label={tr('Фокус', 'Focus')}>
+        <Slider value={s.focusMin} min={10} max={60} step={5} onChange={(v) => set('focusMin', v)} format={minutes} />
       </Row>
-      <Row label="Перерыв">
-        <Slider value={s.breakMin} min={3} max={20} step={1} onChange={(v) => set('breakMin', v)} format={(v) => `${v} мин`} />
+      <Row label={tr('Перерыв', 'Break')}>
+        <Slider value={s.breakMin} min={3} max={20} step={1} onChange={(v) => set('breakMin', v)} format={minutes} />
       </Row>
     </>
+  );
+}
+
+function SoundFiles() {
+  const help = tr(
+    'Положите сюда записи звуков Mimi: имя файла — имя звука (happy.ogg, greeting.wav). ' +
+      'Несколько вариантов одного звука: bang-1.ogg, bang-2.ogg — будет играть случайный. ' +
+      'Форматы: ogg, wav, mp3, m4a, flac, webm. Потом нажмите «Перечитать звуки» в настройках. Имена звуков:',
+    'Put recordings of Mimi sounds here: the file name is the sound name (happy.ogg, greeting.wav). ' +
+      'Several variants of one sound: bang-1.ogg, bang-2.ogg — a random one plays. ' +
+      'Formats: ogg, wav, mp3, m4a, flac, webm. Then press “Reload sounds” in settings. Sound names:',
+  );
+  return (
+    <Row label={tr('Свои записи звуков', 'Recorded sounds')} hint={tr('вместо синтеза, если файл есть', 'used instead of synthesis when present')}>
+      <button className="btn" disabled={!IS_TAURI} onClick={() => void invoke('open_sounds_folder', { names: soundNames(), help })}>
+        {tr('Папка', 'Folder')}
+      </button>
+      <button className="btn" disabled={!IS_TAURI} onClick={() => void emit('sounds-reload')}>
+        {tr('Перечитать', 'Reload')}
+      </button>
+    </Row>
   );
 }
 
@@ -200,12 +294,20 @@ export default function SettingsApp() {
   const [autostart, setAutostart] = useState<boolean | null>(null);
   const [metronome, setMetronome] = useState<MetronomeState>({ bpm: null, click: false });
 
+  // язык меняется сразу: все строки ниже читают его при отрисовке
+  setLang(resolveLang(s.lang));
+
   useEffect(() => onSettingsChanged(setS), []);
   useEffect(() => {
     if (IS_TAURI) autostartEnabled().then(setAutostart, () => setAutostart(null));
   }, []);
+  useEffect(() => {
+    const title = tr('Mimi — настройки', 'Mimi — settings');
+    document.title = title;
+    if (IS_TAURI) void getCurrentWindow().setTitle(title).catch(() => {});
+  }, [s.lang]);
 
-  const set = <K extends keyof Settings>(key: K, value: Settings[K]) => {
+  const set: Setter = (key, value) => {
     const next = { ...s, [key]: value };
     setS(next);
     void publishSettings(next);
@@ -218,128 +320,142 @@ export default function SettingsApp() {
       setAutostart(on);
       await invoke('sync_tray', { autostart: on });
     } catch (e) {
-      alert(`Не удалось изменить автозапуск: ${e}`);
+      alert(`${tr('Не удалось изменить автозапуск', 'Could not change autostart')}: ${e}`);
     }
   };
-
-  const pct = (v: number) => `${Math.round(v * 100)}%`;
 
   return (
     <div className="settings">
       <h1>Mimi</h1>
 
       <section>
-        <h2>Внешний вид</h2>
-        <Row label="Цвет глаз">
-          <span className="swatches">
-            {EYE_COLORS.map((c) => (
-              <button key={c} className={`swatch ${c === s.eyeColor ? 'active' : ''}`} style={{ background: c }} onClick={() => set('eyeColor', c)} aria-label={c} />
-            ))}
-            <input type="color" value={s.eyeColor} onChange={(e) => set('eyeColor', e.target.value)} />
-          </span>
-        </Row>
-        <Row label="Размер">
-          <Slider value={s.size} min={0.5} max={1.6} step={0.05} onChange={(v) => set('size', v)} format={pct} />
+        <Row label={tr('Язык', 'Language')}>
+          <select value={s.lang} onChange={(e) => set('lang', e.target.value as LangChoice)}>
+            <option value="auto">{tr('Как в системе', 'System')}</option>
+            <option value="ru">Русский</option>
+            <option value="en">English</option>
+          </select>
         </Row>
       </section>
 
+      <Appearance s={s} set={set} />
+
       <section>
-        <h2>Поведение</h2>
-        <Row label="Следить за курсором">
+        <h2>{tr('Поведение', 'Behavior')}</h2>
+        <Row label={tr('Следить за курсором', 'Follow the cursor')}>
           <input type="checkbox" checked={s.followCursor} onChange={(e) => set('followCursor', e.target.checked)} />
         </Row>
-        <Row label="Гравитация" hint="падает до панели задач или на окно">
+        <Row label={tr('Гравитация', 'Gravity')} hint={tr('падает до панели задач или на окно', 'falls to the taskbar or onto a window')}>
           <input type="checkbox" checked={s.gravity} onChange={(e) => set('gravity', e.target.checked)} />
         </Row>
-        <Row label="Гулять самому" hint="по панели задач и заголовкам окон">
+        <Row label={tr('Гулять самому', 'Walk around')} hint={tr('по панели задач и заголовкам окон', 'along the taskbar and window title bars')}>
           <input type="checkbox" disabled={!s.gravity} checked={s.walkAround && s.gravity} onChange={(e) => set('walkAround', e.target.checked)} />
         </Row>
-        <Row label="Чувствительность к тряске">
+        <Row label={tr('Чувствительность к тряске', 'Shake sensitivity')}>
           <Slider value={s.shakeSensitivity} min={0} max={1} step={0.05} onChange={(v) => set('shakeSensitivity', v)} format={pct} />
         </Row>
-        <Row label="Может злиться" hint="иначе только раздражается">
+        <Row label={tr('Может злиться', 'Can get angry')} hint={tr('иначе только раздражается', 'otherwise only gets annoyed')}>
           <input type="checkbox" checked={s.allowAnger} onChange={(e) => set('allowAnger', e.target.checked)} />
         </Row>
-        <Row label="Ваш день рождения" hint="робот поздравит тортиком">
-          <input
-            type="date"
-            value={s.birthday ? `2000-${s.birthday}` : ''}
-            onChange={(e) => set('birthday', e.target.value ? e.target.value.slice(5) : '')}
-          />
+        <Row label={tr('Ваш день рождения', 'Your birthday')} hint={tr('робот поздравит тортиком', 'Mimi will bring a cake')}>
+          <input type="date" value={s.birthday ? `2000-${s.birthday}` : ''} onChange={(e) => set('birthday', e.target.value ? e.target.value.slice(5) : '')} />
         </Row>
-        <Row label="Засыпать через">
-          <Slider value={s.sleepAfterMin} min={1} max={30} step={1} onChange={(v) => set('sleepAfterMin', v)} format={(v) => `${v} мин`} />
+        <Row label={tr('Засыпать через', 'Fall asleep after')}>
+          <Slider value={s.sleepAfterMin} min={1} max={30} step={1} onChange={(v) => set('sleepAfterMin', v)} format={minutes} />
         </Row>
       </section>
 
       <section>
-        <h2>Mimi и вы</h2>
+        <h2>{tr('Mimi и вы', 'Mimi and you')}</h2>
         <Friendship />
         <Pomodoro s={s} set={set} />
       </section>
 
       <section>
-        <h2>Игры</h2>
+        <h2>{tr('Игры', 'Games')}</h2>
         <p className="hint">
-          Угадай руку — щёлкните по ручке, где звёздочка. Поймай курсор — 30 секунд Mimi ловит курсор головой. Мячик бросайте мышью, правый
-          клик по нему — убрать. Игры есть и в меню трея.
+          {tr(
+            'Угадай руку — щёлкните по ручке, где звёздочка. Поймай курсор — 30 секунд Mimi ловит курсор головой. Мячик бросайте мышью, правый клик по нему — убрать. Игры есть и в меню трея.',
+            'Guess the hand: click the hand holding the star. Catch the cursor: for 30 seconds Mimi tries to catch the cursor with its head. Throw the ball with the mouse; right-click it to put it away. Games are also in the tray menu.',
+          )}
         </p>
         <div className="walk-debug">
-          <button className="btn" disabled={!IS_TAURI} onClick={() => void emit('game', 'hand')}>Угадай руку</button>
-          <button className="btn" disabled={!IS_TAURI} onClick={() => void emit('game', 'chase')}>Поймай курсор</button>
-          <button className="btn" disabled={!IS_TAURI} onClick={() => void emit('game', 'ball')}>Мячик</button>
+          <button className="btn" disabled={!IS_TAURI} onClick={() => void emit('game', 'hand')}>
+            {tr('Угадай руку', 'Guess the hand')}
+          </button>
+          <button className="btn" disabled={!IS_TAURI} onClick={() => void emit('game', 'chase')}>
+            {tr('Поймай курсор', 'Catch the cursor')}
+          </button>
+          <button className="btn" disabled={!IS_TAURI} onClick={() => void emit('game', 'ball')}>
+            {tr('Мячик', 'Ball')}
+          </button>
         </div>
       </section>
 
       <section>
-        <h2>Музыка</h2>
-        <Row label="Танцевать под музыку">
+        <h2>{tr('Музыка', 'Music')}</h2>
+        <Row label={tr('Танцевать под музыку', 'Dance to music')}>
           <input type="checkbox" checked={s.musicEnabled} onChange={(e) => set('musicEnabled', e.target.checked)} />
         </Row>
-        <Row label="Чувствительность">
+        <Row label={tr('Чувствительность', 'Sensitivity')}>
           <Slider value={s.musicSensitivity} min={0} max={1} step={0.05} onChange={(v) => set('musicSensitivity', v)} format={pct} />
         </Row>
         <AudioMeter sensitivity={s.musicSensitivity} />
       </section>
 
       <section>
-        <h2>Звук и система</h2>
-        <Row label="Громкость">
+        <h2>{tr('Звук', 'Sound')}</h2>
+        <Row label={tr('Громкость', 'Volume')}>
           <Slider value={s.volume} min={0} max={1} step={0.05} onChange={(v) => set('volume', v)} format={pct} />
         </Row>
-        <Row label="Без звука">
+        <Row label={tr('Реакции', 'Reactions')} hint={tr('эмоции, клики, ласка', 'emotions, clicks, petting')}>
+          <Slider value={s.reactionVolume} min={0} max={1} step={0.05} onChange={(v) => set('reactionVolume', v)} format={pct} />
+        </Row>
+        <Row label={tr('Сценки', 'Scenes')} hint={tr('мультики на экране, игры', 'screen cartoons, games')}>
+          <Slider value={s.sceneVolume} min={0} max={1} step={0.05} onChange={(v) => set('sceneVolume', v)} format={pct} />
+        </Row>
+        <Row label={tr('Без звука', 'Mute')}>
           <input type="checkbox" checked={s.muted} onChange={(e) => set('muted', e.target.checked)} />
         </Row>
-        <Row label="Без вспышек" hint="для тех, кому неприятно мерцание">
+        <SoundFiles />
+      </section>
+
+      <section>
+        <h2>{tr('Система', 'System')}</h2>
+        <Row label={tr('Без вспышек', 'No flashes')} hint={tr('для тех, кому неприятно мерцание', 'for those sensitive to flicker')}>
           <input type="checkbox" checked={s.noFlashes} onChange={(e) => set('noFlashes', e.target.checked)} />
         </Row>
-        <Row label="Смотреть видео с попкорном" hint="видео на весь экран: остаётся рядом и жуёт попкорн">
+        <Row label={tr('Смотреть видео с попкорном', 'Watch videos with popcorn')} hint={tr('видео на весь экран: остаётся рядом и жуёт попкорн', 'fullscreen video: stays and munches popcorn')}>
           <input type="checkbox" checked={s.popcorn} onChange={(e) => set('popcorn', e.target.checked)} />
         </Row>
-        <Row label="Прятаться в играх" hint="когда игра (или видео без попкорна) на весь экран">
+        <Row label={tr('Прятаться в играх', 'Hide in games')} hint={tr('когда игра (или видео без попкорна) на весь экран', 'when a game (or a video without popcorn) is fullscreen')}>
           <input type="checkbox" checked={s.hideInFullscreen} onChange={(e) => set('hideInFullscreen', e.target.checked)} />
         </Row>
-        <Row label="Не беспокоить" hint="спит и ни на что не реагирует">
+        <Row label={tr('Не беспокоить', 'Do not disturb')} hint={tr('спит и ни на что не реагирует', 'sleeps and ignores everything')}>
           <input type="checkbox" checked={s.dnd} onChange={(e) => set('dnd', e.target.checked)} />
         </Row>
-        <Row label="Запускать с Windows">
+        <Row label={tr('Запускать с Windows', 'Start with Windows')}>
           <input type="checkbox" disabled={autostart === null} checked={!!autostart} onChange={(e) => void toggleAutostart(e.target.checked)} />
         </Row>
       </section>
 
       <section>
-        <h2>Обновления</h2>
+        <h2>{tr('Обновления', 'Updates')}</h2>
         <Updates />
       </section>
 
       <section>
-        <h2>Отладка</h2>
+        <h2>{tr('Отладка', 'Debug')}</h2>
         <div className="walk-debug">
-          <button className="btn" onClick={() => void emit('debug-walk', 'stroll')}>Прогулка</button>
-          <button className="btn" onClick={() => void emit('debug-walk', 'climb')} title="через 3 с — успейте открыть нужное окно">
-            На окно (3 с)
+          <button className="btn" onClick={() => void emit('debug-walk', 'stroll')}>
+            {tr('Прогулка', 'Stroll')}
           </button>
-          <button className="btn" onClick={() => void emit('debug-walk', 'hop')}>Спрыгнуть</button>
+          <button className="btn" onClick={() => void emit('debug-walk', 'climb')} title={tr('через 3 с — успейте открыть нужное окно', 'in 3 s — switch to the window you want')}>
+            {tr('На окно (3 с)', 'Onto a window (3 s)')}
+          </button>
+          <button className="btn" onClick={() => void emit('debug-walk', 'hop')}>
+            {tr('Спрыгнуть', 'Hop down')}
+          </button>
         </div>
         <DevPanel
           onPick={(emotion, intensity) => void emit('debug-emotion-intensity', { emotion, intensity })}
@@ -354,8 +470,14 @@ export default function SettingsApp() {
       </section>
 
       <footer>
-        <button className="link" onClick={() => { setS(DEFAULT_SETTINGS); void publishSettings(DEFAULT_SETTINGS); }}>
-          Сбросить настройки
+        <button
+          className="link"
+          onClick={() => {
+            setS(DEFAULT_SETTINGS);
+            void publishSettings(DEFAULT_SETTINGS);
+          }}
+        >
+          {tr('Сбросить настройки', 'Reset settings')}
         </button>
       </footer>
     </div>

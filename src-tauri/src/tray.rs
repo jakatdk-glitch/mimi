@@ -4,8 +4,17 @@ use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent}
 use tauri::{App, AppHandle, Emitter, Manager, Wry};
 use tauri_plugin_autostart::ManagerExt;
 
+use crate::i18n::tr;
+
 /// Пункты меню трея с галочками: их состояние синхронизируется с настройками фронтенда.
 pub struct TrayItems {
+    toggle: MenuItem<Wry>,
+    games: Submenu<Wry>,
+    game_hand: MenuItem<Wry>,
+    game_chase: MenuItem<Wry>,
+    game_ball: MenuItem<Wry>,
+    settings: MenuItem<Wry>,
+    quit: MenuItem<Wry>,
     mute: CheckMenuItem<Wry>,
     dnd: CheckMenuItem<Wry>,
     focus: CheckMenuItem<Wry>,
@@ -22,25 +31,19 @@ struct TrayEvent {
 pub fn setup(app: &App) -> tauri::Result<()> {
     let autostart_on = app.autolaunch().is_enabled().unwrap_or(false);
 
-    let toggle = MenuItem::with_id(app, "toggle", "Показать / скрыть", true, None::<&str>)?;
-    let mute = CheckMenuItem::with_id(app, "mute", "Без звука", true, false, None::<&str>)?;
-    let dnd = CheckMenuItem::with_id(app, "dnd", "Не беспокоить", true, false, None::<&str>)?;
-    let focus = CheckMenuItem::with_id(app, "focus", "Помидорка (фокус)", true, false, None::<&str>)?;
-    let autostart =
-        CheckMenuItem::with_id(app, "autostart", "Запускать с Windows", true, autostart_on, None::<&str>)?;
-    let games = Submenu::with_items(
-        app,
-        "Игры",
-        true,
-        &[
-            &MenuItem::with_id(app, "game:hand", "Угадай руку", true, None::<&str>)?,
-            &MenuItem::with_id(app, "game:chase", "Поймай курсор", true, None::<&str>)?,
-            &MenuItem::with_id(app, "game:ball", "Мячик", true, None::<&str>)?,
-        ],
-    )?;
-    let settings = MenuItem::with_id(app, "settings", "Настройки…", true, None::<&str>)?;
-    let update = MenuItem::with_id(app, "update", "Проверить обновления", true, None::<&str>)?;
-    let quit = MenuItem::with_id(app, "quit", "Выход", true, None::<&str>)?;
+    // тексты ставит relabel() — на языке Windows, потом на языке из настроек
+    let toggle = MenuItem::with_id(app, "toggle", "", true, None::<&str>)?;
+    let mute = CheckMenuItem::with_id(app, "mute", "", true, false, None::<&str>)?;
+    let dnd = CheckMenuItem::with_id(app, "dnd", "", true, false, None::<&str>)?;
+    let focus = CheckMenuItem::with_id(app, "focus", "", true, false, None::<&str>)?;
+    let autostart = CheckMenuItem::with_id(app, "autostart", "", true, autostart_on, None::<&str>)?;
+    let game_hand = MenuItem::with_id(app, "game:hand", "", true, None::<&str>)?;
+    let game_chase = MenuItem::with_id(app, "game:chase", "", true, None::<&str>)?;
+    let game_ball = MenuItem::with_id(app, "game:ball", "", true, None::<&str>)?;
+    let games = Submenu::with_items(app, "", true, &[&game_hand, &game_chase, &game_ball])?;
+    let settings = MenuItem::with_id(app, "settings", "", true, None::<&str>)?;
+    let update = MenuItem::with_id(app, "update", "", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", "", true, None::<&str>)?;
 
     let menu = Menu::with_items(
         app,
@@ -60,6 +63,13 @@ pub fn setup(app: &App) -> tauri::Result<()> {
     )?;
 
     app.manage(TrayItems {
+        toggle: toggle.clone(),
+        games: games.clone(),
+        game_hand: game_hand.clone(),
+        game_chase: game_chase.clone(),
+        game_ball: game_ball.clone(),
+        settings: settings.clone(),
+        quit: quit.clone(),
         mute: mute.clone(),
         dnd: dnd.clone(),
         focus: focus.clone(),
@@ -111,7 +121,25 @@ pub fn setup(app: &App) -> tauri::Result<()> {
         builder = builder.icon(icon.clone());
     }
     builder.build(app)?;
+    relabel(app.handle());
     Ok(())
+}
+
+/// Тексты меню на текущем языке.
+pub fn relabel(app: &AppHandle) {
+    let Some(items) = app.try_state::<TrayItems>() else { return };
+    let _ = items.toggle.set_text(tr("Показать / скрыть", "Show / hide"));
+    let _ = items.games.set_text(tr("Игры", "Games"));
+    let _ = items.game_hand.set_text(tr("Угадай руку", "Guess the hand"));
+    let _ = items.game_chase.set_text(tr("Поймай курсор", "Catch the cursor"));
+    let _ = items.game_ball.set_text(tr("Мячик", "Ball"));
+    let _ = items.mute.set_text(tr("Без звука", "Mute"));
+    let _ = items.dnd.set_text(tr("Не беспокоить", "Do not disturb"));
+    let _ = items.focus.set_text(tr("Помидорка (фокус)", "Pomodoro (focus)"));
+    let _ = items.autostart.set_text(tr("Запускать с Windows", "Start with Windows"));
+    let _ = items.settings.set_text(tr("Настройки…", "Settings…"));
+    let _ = items.quit.set_text(tr("Выход", "Quit"));
+    crate::updater::refresh_label(app);
 }
 
 fn emit_check(app: &AppHandle, action: &'static str, item: &CheckMenuItem<Wry>) {

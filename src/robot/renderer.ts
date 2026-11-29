@@ -15,6 +15,7 @@ import { noise } from './anim';
 import { SCENES, type Scene, type SceneCtx, type SceneData, type SceneSound } from './scenes';
 import { BeatClock, Choreographer, NEUTRAL_POSE, type DancePose } from './dance';
 import { star } from './sceneKit';
+import { SHELLS, drawAccessory, type Accessory, type Shell, type ShellName } from './skins';
 import {
   BEHAVIORS,
   ENTRIES,
@@ -299,6 +300,9 @@ export class RobotRenderer {
   private hands: HandsPose | null = null;
   private handArm = { left: 0, right: 0, fist: 0, item: 0, itemSide: 'left' as Side };
   private lookAt: { x: number; y: number } | null = null;
+  // внешний вид
+  private shell: Shell = SHELLS.white;
+  private accessory: Accessory = 'none';
   /** где рисовать звёздочку: запоминаем при рисовании ручек, рисуем поверх головы */
   private starAt: DOMMatrix | null = null;
 
@@ -439,6 +443,14 @@ export class RobotRenderer {
 
   setGazeBias(x: number, y: number) {
     this.gazeBias = { x, y };
+  }
+
+  setShell(name: ShellName) {
+    this.shell = SHELLS[name] ?? SHELLS.white;
+  }
+
+  setAccessory(a: Accessory) {
+    this.accessory = a;
   }
 
   /** идёт влево (-1), вправо (1) или стоит (0); speed > 1 — бежит */
@@ -989,6 +1001,10 @@ export class RobotRenderer {
       c.restore();
     }
     this.drawGloss(c, face);
+    if (this.accessory !== 'none') {
+      const [r, g, b] = this.color.map((v) => v | 0);
+      drawAccessory(c, this.accessory, m.turn, `rgb(${r},${g},${b})`);
+    }
     if (scene?.head && sctx) {
       c.save();
       scene.head(c, sctx);
@@ -1019,9 +1035,9 @@ export class RobotRenderer {
 
   private shellGradient(c: CanvasRenderingContext2D, y0: number, y1: number) {
     const g = c.createLinearGradient(0, y0, 0, y1);
-    g.addColorStop(0, '#ffffff');
-    g.addColorStop(0.6, '#eef1f5');
-    g.addColorStop(1, '#cfd6de');
+    g.addColorStop(0, this.shell.top);
+    g.addColorStop(0.6, this.shell.mid);
+    g.addColorStop(1, this.shell.bottom);
     return g;
   }
 
@@ -1109,7 +1125,7 @@ export class RobotRenderer {
       const away = Math.max(0, turn * side);
       c.beginPath();
       c.ellipse(x - turn * 7 + side * 2 * Math.max(0, -turn * side), 118, 9 * (1 - 0.6 * away), 22, 0, 0, TAU);
-      c.fillStyle = '#c9d0d8';
+      c.fillStyle = this.shell.ear;
       c.fill();
     }
     roundRect(c, HEAD.x, HEAD.y, HEAD.w, HEAD.h, HEAD.r);
@@ -1122,7 +1138,7 @@ export class RobotRenderer {
     // блик на макушке
     const hx = 110 - turn * 10;
     const hl = c.createRadialGradient(hx, 46, 2, hx, 46, 70);
-    hl.addColorStop(0, 'rgba(255,255,255,0.9)');
+    hl.addColorStop(0, `rgba(255,255,255,${this.shell.shine})`);
     hl.addColorStop(1, 'rgba(255,255,255,0)');
     c.fillStyle = hl;
     c.beginPath();

@@ -258,6 +258,13 @@ export function createRobot(
       void sound.loadSamples();
       const offSounds = await listen('sounds-reload', () => void sound.loadSamples());
       cleanups.push(offSounds);
+      // спрятан (в трей, Alt+F4 или на время игры) — окно живёт дальше, но Mimi молчит,
+      // не рисует и не затевает занятий, пока его не покажут
+      const setHidden = (hidden: boolean) => {
+        if (hidden) renderer.stop();
+        else renderer.start();
+        ctx.setQuiet('hidden', hidden);
+      };
       // на весь экран: видео — смотрим вместе с попкорном, игра — прячемся и ничего не считаем,
       // чтобы не мешать и не тратить ресурсы
       let hiddenByFullscreen = false;
@@ -277,16 +284,20 @@ export function createRobot(
         }
         if (payload.full && !popcorn && settings.hideInFullscreen && (await win.isVisible())) {
           hiddenByFullscreen = true;
-          renderer.stop();
-          audio?.setEnabled(false);
+          setHidden(true);
           await win.hide();
         } else if (!payload.full && hiddenByFullscreen) {
           hiddenByFullscreen = false;
           await win.show();
-          renderer.start();
-          apply(settings, settings);
+          setHidden(false);
         }
       });
+      const offVisible = await listen<boolean>('main-visible', ({ payload }) => {
+        // показали из трея посреди полноэкранной игры — по её окончании прятать уже не нужно
+        if (payload) hiddenByFullscreen = false;
+        setHidden(!payload);
+      });
+      cleanups.push(offVisible);
       // датчики компьютера: перегрев и батарейка
       let hot = 0;
       let lastBatteryWarn = 101;

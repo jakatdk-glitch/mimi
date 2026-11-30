@@ -383,7 +383,7 @@ export function setupSpeech(ctx: RobotContext): Speech {
       visible = false;
       if (speaking) void emitTo('bubble', 'bubble-hide');
     }),
-    listen('hello', () => (visible = true)),
+    listen<boolean>('main-visible', ({ payload }) => (visible = payload)),
     listen<{ full: boolean }>('fullscreen', ({ payload }) => {
       if (payload.full && speaking) void emitTo('bubble', 'bubble-hide');
     }),

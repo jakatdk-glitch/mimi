@@ -60,6 +60,20 @@ fn open_settings_at(app: &AppHandle, section: Option<&str>) -> tauri::Result<()>
 /// Сколько длится сценка прощания, прежде чем окно спрячется или приложение закроется.
 pub(crate) const FAREWELL: std::time::Duration = std::time::Duration::from_millis(1500);
 
+/// Показать или спрятать робота. Спрятанное окно продолжает жить, поэтому фронтенду
+/// сообщаем об этом: в трее Mimi молчит и не затевает занятий.
+pub(crate) fn set_main_visible(app: &AppHandle, visible: bool) {
+    let Some(w) = app.get_webview_window("main") else { return };
+    if visible {
+        // сначала снять тишину, иначе приветствие после показа будет беззвучным
+        let _ = app.emit_to("main", "main-visible", true);
+        let _ = w.show();
+    } else {
+        let _ = w.hide();
+        let _ = app.emit_to("main", "main-visible", false);
+    }
+}
+
 pub(crate) fn toggle_main_window(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
         if w.is_visible().unwrap_or(true) {
@@ -68,11 +82,11 @@ pub(crate) fn toggle_main_window(app: &AppHandle) {
             let app = app.clone();
             std::thread::spawn(move || {
                 std::thread::sleep(FAREWELL);
-                let _ = w.hide();
+                set_main_visible(&app, false);
                 show_decor_window(&app, false);
             });
         } else {
-            let _ = w.show();
+            set_main_visible(app, true);
             show_decor_window(app, true);
             let _ = app.emit_to("main", "hello", ());
         }
@@ -345,11 +359,7 @@ fn set_audio_enabled(state: tauri::State<'_, AudioEnabled>, enabled: bool) {
 
 pub fn run() {
     tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            if let Some(w) = app.get_webview_window("main") {
-                let _ = w.show();
-            }
-        }))
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| set_main_visible(app, true)))
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, None))
         .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
@@ -402,11 +412,11 @@ pub fn run() {
 
             // Alt+F4 по роботу прячет его в трей, а не закрывает приложение.
             if let Some(main) = app.get_webview_window("main") {
-                let w = main.clone();
+                let handle = app.handle().clone();
                 main.on_window_event(move |event| {
                     if let WindowEvent::CloseRequested { api, .. } = event {
                         api.prevent_close();
-                        let _ = w.hide();
+                        set_main_visible(&handle, false);
                     }
                 });
             }

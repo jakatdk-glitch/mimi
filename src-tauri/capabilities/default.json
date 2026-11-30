@@ -2,7 +2,7 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
   "description": "Права для окна робота и окна настроек",
-  "windows": ["main", "settings", "ball", "bubble", "twin", "decor", "guest"],
+  "windows": ["main", "settings", "ball", "bubble", "twin", "decor", "guest", "menu"],
   "permissions": [
     "core:default",
     "core:window:allow-start-dragging",
@@ -16,6 +16,7 @@
     "core:window:allow-scale-factor",
     "core:window:allow-show",
     "core:window:allow-hide",
+    "core:window:allow-set-focus",
     "core:window:allow-set-title",
     "core:window:allow-is-visible",
     "autostart:allow-enable",

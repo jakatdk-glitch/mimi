@@ -65,7 +65,14 @@ export function zoneAt(ctx: RobotContext, x: number, y: number): TouchZone | nul
  * по шагам, ждёт, пока повторишь, поправляет. Потом иногда предлагает поздороваться так,
  * когда ты возвращаешься, — а если сделать рукопожатие самому, он узнает его в любой момент.
  */
-export function setupHandshake(ctx: RobotContext): () => void {
+export interface HandshakeControl {
+  /** просьба из меню: выучено — поздороваться, нет — урок (при необходимости придумает рукопожатие) */
+  ask(): void;
+  learned(): boolean;
+  dispose(): void;
+}
+
+export function setupHandshake(ctx: RobotContext): HandshakeControl {
   const { brain, renderer } = ctx;
   const timers: number[] = [];
   const later = (ms: number, fn: () => void) => timers.push(window.setTimeout(fn, ms));
@@ -224,7 +231,13 @@ export function setupHandshake(ctx: RobotContext): () => void {
   const offDebug = listen('debug-handshake', () => (state?.learned ? greet() : lesson()));
   if (import.meta.env.DEV) Object.assign(window, { mimiHandshake: { lesson, greet, state: () => state } });
 
-  return () => {
+  return {
+    ask: () => (state?.learned ? greet() : lesson()),
+    learned: () => !!state?.learned,
+    dispose,
+  };
+
+  function dispose() {
     finish();
     clearInterval(interval);
     timers.forEach(clearTimeout);
@@ -233,5 +246,5 @@ export function setupHandshake(ctx: RobotContext): () => void {
     void offStats.then((un) => un());
     void offTyping.then((un) => un());
     void offDebug.then((un) => un());
-  };
+  }
 }

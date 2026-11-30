@@ -13,6 +13,7 @@ import { setupPointer } from './input/pointer';
 import { setupGestures } from './input/gestures';
 import { setupShake } from './input/shake';
 import { setupWalk } from './input/walk';
+import { setupMenu } from './input/menu';
 import { setupGames } from './games';
 import { setupLife, type LifeControl } from './life';
 import { setupPranks } from './life/pranks';
@@ -84,6 +85,11 @@ export function createRobot(
 
   brain.onChange((next, prev, intensity) => {
     renderer.setEmotion(next, intensity);
+    // примерка из меню: только лицо, без звуков и сценок
+    if (brain.previewChange) {
+      onEmotion?.(next);
+      return;
+    }
     if (next !== prev) sound.play(next, prev, intensity);
     // гладят всё дольше — мурлычет снова
     else if (next === 'love' && intensity > 1) {
@@ -186,13 +192,6 @@ export function createRobot(
   };
   window.addEventListener('keydown', onKey);
   cleanups.push(() => window.removeEventListener('keydown', onKey));
-
-  const onContext = (e: MouseEvent) => {
-    e.preventDefault();
-    if (IS_TAURI) void invoke('open_settings');
-  };
-  window.addEventListener('contextmenu', onContext);
-  cleanups.push(() => window.removeEventListener('contextmenu', onContext));
 
   const ctx: RobotContext = {
     renderer,
@@ -324,11 +323,25 @@ export function createRobot(
     life = setupLife(ctx);
     const mind = setupMind(ctx, walk);
     dreams = setupDreams(ctx);
-    cleanups.push(() => dreams?.dispose(), setupRecall(ctx), setupArtist(ctx), setupHandshake(ctx));
+    const artist = setupArtist(ctx);
+    const handshake = setupHandshake(ctx);
+    cleanups.push(() => dreams?.dispose(), setupRecall(ctx), () => artist.dispose(), () => handshake.dispose());
     cleanups.push(() => mind.dispose(), setupPranks(ctx, walk), setupTwin(ctx, walk, edge), setupWinter(ctx, walk, edge));
     const guests = setupGuests(ctx, walk, edge);
     cleanups.push(() => guests.dispose());
-    cleanups.push(() => walk.dispose(), setupGames(ctx, edge, walk), () => life?.dispose());
+    const games = setupGames(ctx, edge, walk);
+    cleanups.push(() => walk.dispose(), () => games.dispose(), () => life?.dispose());
+    cleanups.push(
+      setupMenu(ctx, {
+        games,
+        artist,
+        handshake,
+        focus: () => life?.focus ?? null,
+        dance,
+        update,
+        hush: () => speech.hush(),
+      }),
+    );
     // для отладки через инструменты разработчика: window.mimi.brain.emotion и т.п.
     if (import.meta.env.DEV) Object.assign(window, { mimi: { brain, renderer, edge, tracker, ctx, walk } });
     audio = setupAudio(ctx);
@@ -388,6 +401,22 @@ export function createRobot(
       recheckCall = null;
     };
   }
+
+  /** потанцевать по просьбе из меню: свой счёт без звука, ~10 секунд */
+  let danceTimer = 0;
+  function dance() {
+    if (brain.quiet || settings.dnd) return;
+    clearTimeout(danceTimer);
+    brain.activity();
+    ctx.say('letsDance');
+    setMetronome(116, false);
+    danceTimer = window.setTimeout(() => {
+      setMetronome(null, false);
+      brain.trigger('happy', 1600);
+      ctx.bond.add(1);
+    }, 10_000);
+  }
+  cleanups.push(() => clearTimeout(danceTimer));
 
   let metronome = 0;
   function setMetronome(bpm: number | null, click: boolean) {

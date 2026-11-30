@@ -128,7 +128,10 @@ export type Topic =
   | 'guestSneeze'
   | 'guestGift'
   | 'guestBye'
-  | 'guestLater';
+  | 'guestLater'
+  | 'feedHint'
+  | 'goodnight'
+  | 'letsDance';
 
 const G: Record<string, Lines> = {
   // общие кусочки
@@ -689,6 +692,20 @@ export function phrase(topic: Topic, data: PhraseData = {}): string {
     .replace(/\{count\}/g, String(data.count ?? 0))
     .replace(/\{text\}/g, data.text ?? '');
 }
+
+// ----- просьбы из меню -----
+G.feedHint = {
+  ru: ['Перетащи на меня файл — попробую на вкус!', 'Брось в меня файлик, я голодный!', 'Ням? Перетащи сюда любой файл'],
+  en: ['Drop a file on me, I’ll taste it!', 'Toss me a file, I’m hungry!', 'Yum? Drag any file over here'],
+};
+G.goodnight = {
+  ru: ['Спокойной ночи...', 'Посплю немножко', 'Разбуди, если что', 'Ушёл в спящий режим...'],
+  en: ['Good night...', 'Just a little nap', 'Wake me if you need me', 'Entering sleep mode...'],
+};
+G.letsDance = {
+  ru: ['Танцуем!', 'Музыка у меня в голове!', 'Смотри, как я умею!', 'Раз-два, раз-два!'],
+  en: ['Let’s dance!', 'The music’s in my head!', 'Watch my moves!', 'One-two, one-two!'],
+};
 
 /** все фразы языка — словарь для бормотания во сне */
 export function corpus(): string[] {

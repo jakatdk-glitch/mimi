@@ -136,6 +136,10 @@ const KIND: Record<Topic, Kind> = {
   guestGift: 'script',
   guestBye: 'script',
   guestLater: 'major',
+  // ответы на просьбу из меню — сразу, без пауз между репликами
+  feedHint: 'script',
+  goodnight: 'script',
+  letsDance: 'script',
 };
 
 /** голос под текст: характер писков по теме */
@@ -248,6 +252,9 @@ const VOICE: Partial<Record<Topic, string>> = {
   guestGift: 'love',
   guestBye: 'goodbye',
   guestLater: 'confused',
+  feedHint: 'curious',
+  goodnight: 'sleepy',
+  letsDance: 'yay',
 };
 
 /** что можно сказать в тихом режиме (фокус, кино) */

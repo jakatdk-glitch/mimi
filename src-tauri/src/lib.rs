@@ -29,13 +29,25 @@ fn dev_webview_args<'a>(b: WebviewWindowBuilder<'a, tauri::Wry, AppHandle>) -> W
 }
 
 pub(crate) fn open_settings_window(app: &AppHandle) -> tauri::Result<()> {
+    open_settings_at(app, None)
+}
+
+/// Настройки, прокрученные к разделу (например, `diary` — дневник Mimi).
+fn open_settings_at(app: &AppHandle, section: Option<&str>) -> tauri::Result<()> {
     if let Some(w) = app.get_webview_window("settings") {
         w.unminimize()?;
         w.show()?;
         w.set_focus()?;
+        if let Some(section) = section {
+            let _ = app.emit_to("settings", "settings-section", section);
+        }
         return Ok(());
     }
-    dev_webview_args(WebviewWindowBuilder::new(app, "settings", WebviewUrl::App("settings.html".into())))
+    let url = match section {
+        Some(section) => format!("settings.html#{section}"),
+        None => "settings.html".into(),
+    };
+    dev_webview_args(WebviewWindowBuilder::new(app, "settings", WebviewUrl::App(url.into())))
         .title(i18n::tr("Mimi — настройки", "Mimi — settings"))
         .inner_size(400.0, 640.0)
         .min_inner_size(360.0, 400.0)
@@ -87,8 +99,39 @@ pub(crate) fn quit_with_farewell(app: &AppHandle) {
 
 // Обязательно async: на Windows создание окна из синхронной команды подвешивает WebView2.
 #[tauri::command]
-async fn open_settings(app: AppHandle) -> Result<(), String> {
-    open_settings_window(&app).map_err(|e| e.to_string())
+async fn open_settings(app: AppHandle, section: Option<String>) -> Result<(), String> {
+    open_settings_at(&app, section.as_deref()).map_err(|e| e.to_string())
+}
+
+/// Спрятать робота в трей (из его меню) — с прощанием, как из трея.
+#[tauri::command]
+async fn hide_main(app: AppHandle) {
+    if app.get_webview_window("main").is_some_and(|w| w.is_visible().unwrap_or(false)) {
+        toggle_main_window(&app);
+    }
+}
+
+/// Меню по правому клику: прозрачное окно вокруг робота с кнопками «играть», «потанцуем»…
+/// Создаётся заранее и прячется между показами; размер, место и фокус меню ставит само.
+#[tauri::command]
+async fn open_menu(app: AppHandle) -> Result<(), String> {
+    if app.get_webview_window("menu").is_some() {
+        return Ok(());
+    }
+    dev_webview_args(WebviewWindowBuilder::new(&app, "menu", WebviewUrl::App("menu.html".into())))
+        .title("Mimi")
+        .inner_size(600.0, 600.0)
+        .transparent(true)
+        .decorations(false)
+        .always_on_top(true)
+        .skip_taskbar(true)
+        .resizable(false)
+        .shadow(false)
+        .focused(false)
+        .visible(false)
+        .build()
+        .map_err(|e| e.to_string())?;
+    Ok(())
 }
 
 /// Мячик для мини-игры: маленькое прозрачное окно поверх всех. x, y — где центр мячика,
@@ -311,6 +354,8 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
             open_settings,
+            hide_main,
+            open_menu,
             open_ball,
             close_ball,
             open_bubble,

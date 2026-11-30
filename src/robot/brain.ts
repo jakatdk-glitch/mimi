@@ -79,6 +79,10 @@ export class Brain {
   private conditions = new Map<string, { emotion: EmotionName; intensity: number }>();
   private current: EmotionName = 'idle';
   private lulledUntil = 0;
+  /** «примерка» из меню: лицо показывает отношение к пункту под курсором */
+  private preview: EmotionName | null = null;
+  /** текущая смена эмоции вызвана примеркой: без звуков и сценок */
+  previewChange = false;
   private currentIntensity = 1;
   private listeners = new Set<Listener>();
   private reactListeners = new Set<ReactListener>();
@@ -212,6 +216,15 @@ export class Brain {
     this.mood = Math.max(0, Math.min(1, this.mood + delta));
   }
 
+  /** меню: навели на пункт — примерить эмоцию; null — вернуться к своей */
+  setPreview(emotion: EmotionName | null) {
+    if (this.preview === emotion) return;
+    this.preview = emotion;
+    this.previewChange = true;
+    this.evaluate();
+    this.previewChange = false;
+  }
+
   setDnd(on: boolean) {
     if (this.dnd === on) return;
     this.dnd = on;
@@ -314,6 +327,9 @@ export class Brain {
     if (this.dnd && bestPrio < FORCE_PRIORITY) {
       best = 'sleep';
       bestIntensity = 1;
+    } else if (this.preview) {
+      best = this.preview;
+      bestIntensity = 0.9;
     }
 
     if (best !== this.current || Math.abs(bestIntensity - this.currentIntensity) >= 0.3) {

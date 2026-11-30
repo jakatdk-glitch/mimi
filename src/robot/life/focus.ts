@@ -13,6 +13,8 @@ export interface FocusState {
 
 export interface FocusControl {
   set(on: boolean): void;
+  /** идёт ли помидорка (фокус или перерыв) */
+  running(): boolean;
   dispose(): void;
 }
 
@@ -124,6 +126,7 @@ export function setupFocus(ctx: RobotContext): FocusControl {
 
   return {
     set,
+    running: () => phase !== 'off',
     dispose() {
       clearInterval(tick);
       later.forEach(clearTimeout);

@@ -20,10 +20,15 @@ export const GAME_LABELS: Record<GameName, string> = {
 };
 
 /**
- * Мини-игры запускаются из трея («Игры») или из окна настроек событием `game`.
+ * Мини-игры запускаются из меню робота, из трея («Игры») или из окна настроек событием `game`.
  * Одновременно идёт одна игра; повторный выбор мячика убирает его.
  */
-export function setupGames(ctx: RobotContext, edge: EdgeControl, walk: WalkControl): () => void {
+export interface GamesControl {
+  start(name: GameName): void;
+  dispose(): void;
+}
+
+export function setupGames(ctx: RobotContext, edge: EdgeControl, walk: WalkControl): GamesControl {
   let current: GameHandle | null = null;
 
   const stop = () => {
@@ -62,8 +67,11 @@ export function setupGames(ctx: RobotContext, edge: EdgeControl, walk: WalkContr
 
   if (import.meta.env.DEV) Object.assign(window, { mimiGame: start });
 
-  return () => {
-    stop();
-    void off.then((un) => un());
+  return {
+    start,
+    dispose() {
+      stop();
+      void off.then((un) => un());
+    },
   };
 }

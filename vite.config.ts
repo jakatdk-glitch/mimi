@@ -24,6 +24,7 @@ export default defineConfig({
         twin: resolve(root, 'twin.html'),
         decor: resolve(root, 'decor.html'),
         guest: resolve(root, 'guest.html'),
+        menu: resolve(root, 'menu.html'),
       },
     },
   },

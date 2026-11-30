@@ -654,6 +654,18 @@ function Drawings() {
 function Diary() {
   const [open, setOpen] = useState(false);
   const [now, setNow] = useState(0);
+  const ref = useRef<HTMLDetailsElement>(null);
+  // из меню робота: «Дневник» открывает настройки сразу на нём
+  useEffect(() => {
+    const show = () => {
+      setOpen(true);
+      window.setTimeout(() => ref.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 50);
+    };
+    if (location.hash === '#diary') show();
+    if (!IS_TAURI) return;
+    const off = listen<string>('settings-section', ({ payload }) => payload === 'diary' && show());
+    return () => void off.then((f) => f());
+  }, []);
   useEffect(() => {
     if (!open) return;
     const t = window.setInterval(() => setNow((n) => n + 1), 10_000);
@@ -678,7 +690,7 @@ function Diary() {
     }))
     .reverse();
   return (
-    <details className="diary" open={open} onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
+    <details ref={ref} id="diary" className="diary" open={open} onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
       <summary>
         {tr('Дневник Mimi', 'Mimi’s diary')}
         <small> · {entries.length} {plural(entries.length, ['запись', 'записи', 'записей'], ['entry', 'entries'])}</small>

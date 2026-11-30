@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Mimi</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: transparent;
+        user-select: none;
+        font-family: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+        --accent: #3ef0ff;
+        --glass: rgba(18, 22, 30, 0.94);
+        --ink: #eef2f7;
+        --muted: #9aa6b6;
+      }
+      #stage {
+        position: absolute;
+        inset: 0;
+      }
+      /* пунктирная орбита, по которой разложены кнопки */
+      #orbit {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.25s ease;
+      }
+      #orbit path {
+        fill: none;
+        stroke: var(--accent);
+        stroke-opacity: 0.32;
+        stroke-width: 1.5;
+        stroke-linecap: round;
+        stroke-dasharray: 0.5 7;
+        animation: drift 6s linear infinite;
+      }
+      .open #orbit {
+        opacity: 1;
+      }
+      @keyframes drift {
+        to {
+          stroke-dashoffset: -30;
+        }
+      }
+      .pod {
+        position: absolute;
+        width: var(--size);
+        height: var(--size);
+        margin: 0;
+        padding: 0;
+        border-radius: 50%;
+        border: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
+        background: var(--glass);
+        color: var(--ink);
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        outline: none;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+        /* закрыто: спрятаны в голове робота */
+        transform: translate(-50%, -50%) translate(0, 0) scale(0.2);
+        opacity: 0;
+        transition:
+          transform 0.16s ease-in,
+          opacity 0.12s ease-in,
+          border-color 0.12s,
+          background 0.12s,
+          color 0.12s,
+          box-shadow 0.12s;
+      }
+      .pod svg {
+        width: 56%;
+        height: 56%;
+        transition: transform 0.15s ease;
+      }
+      .pod.small svg {
+        width: 52%;
+        height: 52%;
+      }
+      .open .pod {
+        transform: translate(-50%, -50%) translate(var(--dx), var(--dy)) scale(1);
+        opacity: 1;
+        transition:
+          transform 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) var(--delay),
+          opacity 0.18s ease-out var(--delay),
+          border-color 0.12s,
+          background 0.12s,
+          color 0.12s,
+          box-shadow 0.12s;
+      }
+      .open .pod:hover,
+      .open .pod:focus-visible {
+        border-color: var(--accent);
+        color: var(--accent);
+        box-shadow:
+          0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent),
+          0 4px 18px rgba(0, 0, 0, 0.4);
+      }
+      .open .pod:hover svg,
+      .open .pod:focus-visible svg {
+        transform: scale(1.1);
+      }
+      .open .pod:active svg {
+        transform: scale(0.92);
+      }
+      /* включено: помидорка идёт, мячик на экране */
+      .pod.on {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #0b0f15;
+      }
+      .open .pod.on:hover,
+      .open .pod.on:focus-visible {
+        color: #0b0f15;
+      }
+      .pod.off {
+        cursor: default;
+        color: var(--muted);
+        border-color: rgba(154, 166, 182, 0.25);
+      }
+      .open .pod.off {
+        opacity: 0.55;
+      }
+      .open .pod.off:hover {
+        color: var(--muted);
+        border-color: rgba(154, 166, 182, 0.45);
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+      }
+      .open .pod.off:hover svg {
+        transform: none;
+      }
+      /* подпись наведённой кнопки — снаружи орбиты */
+      #label {
+        position: absolute;
+        left: 0;
+        top: 0;
+        max-width: 190px;
+        padding: 5px 10px 6px;
+        border-radius: 10px;
+        background: var(--glass);
+        border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+        color: var(--ink);
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 1.25;
+        white-space: nowrap;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.1s ease;
+      }
+      #label.shown {
+        opacity: 1;
+      }
+      #label small {
+        display: block;
+        font-weight: 400;
+        font-size: 11.5px;
+        color: var(--muted);
+        white-space: normal;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .pod,
+        .open .pod {
+          transition-duration: 0.01s !important;
+          transition-delay: 0s !important;
+        }
+        #orbit path {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="stage">
+      <svg id="orbit"><path id="arc" /></svg>
+      <div id="pods"></div>
+      <div id="label"></div>
+    </div>
+    <script type="module" src="/src/menu/main.ts"></script>
+  </body>
+</html>

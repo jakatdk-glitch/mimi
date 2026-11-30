@@ -22,7 +22,15 @@ const SAY: Record<DrawStage, Topic> = {
  * рисовать тебя, а потом показывает рисунок. Все рисунки — в настройках («Рисунки»),
  * оттуда их можно сохранить в PNG. Первый — не раньше второго дня знакомства.
  */
-export function setupArtist(ctx: RobotContext): () => void {
+export interface Artist {
+  /** нарисовать сейчас (просьба из меню); false — не получилось начать */
+  draw(): boolean;
+  /** сегодня уже рисовал */
+  drewToday(): boolean;
+  dispose(): void;
+}
+
+export function setupArtist(ctx: RobotContext): Artist {
   const { brain, renderer } = ctx;
   const timers: number[] = [];
   const later = (ms: number, fn: () => void) => timers.push(window.setTimeout(fn, ms));
@@ -65,11 +73,15 @@ export function setupArtist(ctx: RobotContext): () => void {
 
   if (import.meta.env.DEV) Object.assign(window, { mimiDraw: draw });
 
-  return () => {
-    clearInterval(interval);
-    timers.forEach(clearTimeout);
-    void offStats.then((un) => un());
-    void offTyping.then((un) => un());
-    void offDebug.then((un) => un());
+  return {
+    draw,
+    drewToday: () => loadDrawings().at(-1)?.date === todayStr(),
+    dispose() {
+      clearInterval(interval);
+      timers.forEach(clearTimeout);
+      void offStats.then((un) => un());
+      void offTyping.then((un) => un());
+      void offDebug.then((un) => un());
+    },
   };
 }

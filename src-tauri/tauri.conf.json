@@ -42,6 +42,12 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
+    "resources": {
+      "../LICENSE": "LICENSE.txt",
+      "../THIRD_PARTY_NOTICES.md": "THIRD_PARTY_NOTICES.md"
+    },
+    "copyright": "© 2026 zh_ka",
+    "license": "MIT",
     "windows": {
       "nsis": {
         "languages": [

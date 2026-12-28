@@ -49,7 +49,7 @@ const signEnv = {
 
 if (publish) {
   // версию мог уже поднять прогон с --no-publish — это не мешает
-  const versionFiles = ['package.json', 'src-tauri/tauri.conf.json', 'src-tauri/Cargo.toml', 'src-tauri/Cargo.lock'];
+  const versionFiles = ['package.json', 'src-tauri/tauri.conf.json', 'src-tauri/Cargo.toml', 'src-tauri/Cargo.lock', 'THIRD_PARTY_NOTICES.md'];
   const dirty = execSync('git status --porcelain', { cwd: root })
     .toString()
     .split('\n')
@@ -71,6 +71,8 @@ write('src-tauri/tauri.conf.json', JSON.stringify(conf, null, 2) + '\n');
 write('src-tauri/Cargo.toml', read('src-tauri/Cargo.toml').replace(/^version = ".*"$/m, `version = "${version}"`));
 
 // --- сборка ---
+// лицензии библиотек кладутся в установщик — пересобрать список, вдруг менялись зависимости
+run('node scripts/notices.mjs');
 run('npx tauri build', signEnv);
 
 const exeName = `${conf.productName}_${version}_x64-setup.exe`;
@@ -99,7 +101,7 @@ if (!publish) process.exit(0);
 // --- публикация ---
 const notesPath = join(outDir, 'notes.md');
 writeFileSync(notesPath, notes + '\n');
-run('git add package.json src-tauri/tauri.conf.json src-tauri/Cargo.toml src-tauri/Cargo.lock');
+run('git add package.json src-tauri/tauri.conf.json src-tauri/Cargo.toml src-tauri/Cargo.lock THIRD_PARTY_NOTICES.md');
 run(`git commit -m "Mimi ${version}"`);
 run(`git tag v${version}`);
 run('git push --follow-tags');

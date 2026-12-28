@@ -3,6 +3,8 @@ name = "mimi"
 version = "0.2.0"
 description = "Mimi: виртуальный робот-компаньон для рабочего стола"
 edition = "2021"
+license = "MIT"
+repository = "https://github.com/jakatdk-glitch/mimi"
 
 [lib]
 name = "mimi_lib"

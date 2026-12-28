@@ -4,3 +4,8 @@ src-tauri/target
 src-tauri/gen
 *.log
 release
+
+# заметки и идеи, не для репозитория
+chatgptideas.txt
+geminiideasLLM.txt
+безИИ.txt

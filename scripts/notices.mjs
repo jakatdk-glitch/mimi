@@ -53,10 +53,10 @@ function licenseTexts(dir, ids) {
 const libs = []; // { name, version, license, texts }
 
 // --- Rust ---
-const meta = JSON.parse(sh(`cargo metadata --format-version 1 --locked --manifest-path "${manifest}"`));
+const meta = JSON.parse(sh(`cargo metadata --format-version 1 --manifest-path "${manifest}"`));
 const byId = new Map(meta.packages.map((p) => [`${p.name} v${p.version}`, p]));
 const shipped = new Set(
-  sh(`cargo tree --locked --manifest-path "${manifest}" --target x86_64-pc-windows-msvc -e normal --prefix none --format "{p}"`)
+  sh(`cargo tree --manifest-path "${manifest}" --target x86_64-pc-windows-msvc -e normal --prefix none --format "{p}"`)
     .split('\n')
     .map((l) => l.replace(/\s+\(.*$/, '').trim())
     .filter(Boolean),

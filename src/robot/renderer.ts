@@ -1428,7 +1428,7 @@ export class RobotRenderer {
     }
   }
 
-  /** маленький светящийся рот под глазами (в некоторых сценках, как у Eilik) */
+  /** маленький светящийся рот под глазами (в некоторых сценках) */
   private drawMouth(c: CanvasRenderingContext2D, kind: MouthKind, a: number) {
     const [r, g, b] = this.color.map((v) => v | 0);
     const x = 150 + this.motion.turn * 15 + this.gazeX.x * 0.35;

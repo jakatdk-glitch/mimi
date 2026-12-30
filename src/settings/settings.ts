@@ -33,7 +33,7 @@ export interface Settings {
   muted: boolean;
   dnd: boolean;
   sleepAfterMin: number;
-  /** может ли злиться (как у настоящего Eilik, отключается) */
+  /** может ли злиться (отключается) */
   allowAnger: boolean;
   /** день рождения пользователя «ММ-ДД» или пусто */
   birthday: string;

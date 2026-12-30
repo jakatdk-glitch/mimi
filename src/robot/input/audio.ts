@@ -71,7 +71,7 @@ export function setupAudio(ctx: RobotContext): AudioControl {
     const now = performance.now();
     const thr = loudnessThreshold(ctx.settings().musicSensitivity);
 
-    // резкий громкий звук после тишины — вздрагивает (как Eilik от хлопка по столу)
+    // резкий громкий звук после тишины — вздрагивает (как от хлопка по столу)
     if (!dancing && quietRms < thr * 0.4 && f.rms > thr * 4 && now - lastStartle > 10_000) {
       lastStartle = now;
       brain.react('startled');

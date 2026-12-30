@@ -304,7 +304,7 @@ export function setupEdge(ctx: RobotContext): EdgeControl {
   const offMove = tracker.onMove((_x, _y, byUser) => {
     if (!byUser) return;
     if (!dragging) {
-      // как настоящий Eilik: когда его поднимают, пугается, а если долго держать — плачет
+      // когда его поднимают, пугается, а если долго держать — плачет
       dragging = true;
       dragStart = performance.now();
       fallSeq++;

@@ -103,7 +103,7 @@ const notesPath = join(outDir, 'notes.md');
 writeFileSync(notesPath, notes + '\n');
 run('git add package.json src-tauri/tauri.conf.json src-tauri/Cargo.toml src-tauri/Cargo.lock THIRD_PARTY_NOTICES.md');
 run(`git commit -m "Mimi ${version}"`);
-run(`git tag v${version}`);
+run(`git tag -a v${version} -m "Mimi ${version}"`);
 run('git push --follow-tags');
 run(`gh release create v${version} --repo ${RELEASES_REPO} --title "Mimi ${version}" --notes-file "${notesPath}" "${exe}" "${latestPath}"`);
 console.log(`\n✓ Опубликовано: https://github.com/${RELEASES_REPO}/releases/tag/v${version}`);
